@@ -155,8 +155,8 @@
   genomic <- readers$genomic_source()
   library <- readers$motif_library()
   cached <- readers$motif_match_set()
-  source_cells <- as.character(context$typed_slice_reads$chunks$cells)
-  source_features <- as.character(context$typed_slice_reads$chunks$features)
+  source_cells <- as.character(context$inputs$matrix$cells)
+  source_features <- as.character(context$inputs$matrix$features)
   if (!identical(source_cells,
       as.character(unlist(genomic$cell_id, use.names = FALSE))) ||
       !identical(source_features, vapply(genomic$peaks,
