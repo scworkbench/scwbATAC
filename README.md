@@ -1,8 +1,8 @@
 # scwbATAC
 
 `scwbATAC` owns the `scwbatac::chromvar` method for scworkbench. Install the
-pack and its Bioconductor dependencies, then activate its installed manifest
-with `scworkbench::wb_operation_pack_activate()` before execution. The engine
+pack and its Bioconductor dependencies, then explicitly load the installed pack
+with `scworkbench::wb_operation_pack_load("scwbATAC")` before execution. The engine
 retains the matrix, genome-provider, motif-library and optional cached-match
 registries; the pack receives only bounded authenticated readers and writers.
 
