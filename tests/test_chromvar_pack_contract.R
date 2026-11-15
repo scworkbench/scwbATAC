@@ -42,7 +42,8 @@ if (nzchar(.atac_core_root)) {
   stopifnot(identical(sort(names(result$run$outputs)),
     c("deviation_raw", "deviation_z", "motif_summary")))
   for (name in c("deviation_z", "deviation_raw")) {
-    observed <- result$run$outputs[[name]]
+    observed <- getFromNamespace(".wb_family_materialize", "scworkbench")(
+      NULL, result$run$outputs[[name]])
     expected <- oracle$outputs[[name]]
     stopifnot(identical(as.character(observed$key), expected$key),
       identical(as.character(observed$cell_id), expected$cell_id),

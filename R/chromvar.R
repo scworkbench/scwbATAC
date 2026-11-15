@@ -146,9 +146,8 @@
 
 .atac_family <- function(value) {
   scworkbench::wb_prim_cell_vector_family(
-    key = rep(rownames(value), times = ncol(value)),
-    cell_id = rep(colnames(value), each = nrow(value)),
-    value = as.numeric(value), value_type = "continuous")
+    key = rownames(value), cell_id = colnames(value),
+    value = as.matrix(value), value_type = "continuous", row_order = "cell_major")
 }
 
 .atac_chromvar <- function(readers, writers, params, context) {

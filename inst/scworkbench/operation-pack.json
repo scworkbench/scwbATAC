@@ -3,7 +3,7 @@
   "namespace": "scwbatac",
   "package": {
     "name": "scwbATAC",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "backend": "R",
   "entry_point": "scwbATAC::register_operation_pack",
@@ -44,6 +44,10 @@
           "default": 256}
       }, "required": ["motif_library"]},
       "dependencies": [
+      {"requirement_id": "scworkbench_runtime", "kind": "r_package", "name": "scworkbench",
+        "version": {"scheme": "r_package_version_constraint_v1",
+          "specifier": ">=0.1.10,<0.2.0"},
+        "disposition": "required", "import_probe": "wb_prim_cell_vector_family"},
       {"requirement_id": "chromvar", "kind": "r_package", "name": "chromVAR",
         "version": {"scheme": "r_package_version_constraint_v1",
           "specifier": ">=0.1.0,<999.0.0"},
