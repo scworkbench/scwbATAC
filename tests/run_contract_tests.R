@@ -8,6 +8,8 @@ if (identical(Sys.getenv("SCWBATAC_RUN_SUITE", ""), "1")) {
       flag = "SCWBATAC_RUN_NEGATIVES", n = 1L),
     list(name = "stale_sources", file = "tests/test_chromvar_negative_contract.R",
       flag = "SCWBATAC_RUN_STALE", n = 1L),
+    list(name = "output_shape", file = "tests/test_chromvar_output_shape_contract.R",
+      flag = "SCWBATAC_RUN_SHAPE", n = 1L),
     list(name = "seqlevels", file = "tests/test_chromvar_seqlevels_contract.R",
       flag = "SCWBATAC_RUN_SEQLEVELS", n = 1L)
   )

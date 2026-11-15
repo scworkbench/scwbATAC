@@ -31,3 +31,21 @@ Run the source-worktree contract suite with `SCWBATAC_RUN_SUITE=1` and
 SCWBATAC_RUN_SUITE=1 SCWBATAC_CORE_SOURCE=/path/to/scworkbench \
   Rscript tests/run_contract_tests.R
 ```
+
+The 0.1.1 declaration requires scworkbench >= 0.1.9 and permits up to
+33,554,432 (2^25) rows in each complete deviation family, subject to the unchanged
+10,000-key bound and the exact ordered motif-by-cell product seal. This finite
+transport capacity is independent of biological motif/cell admission. Motif
+peak-count filtering still determines the actual emitted motif axis.
+
+This is not a RAM guarantee: two families' key/cell/value vectors alone can use
+about 1.5 GiB at that ceiling, before matrices, strings, validation/publication
+copies and serialization. SQLite publication uses bounded batches but receives
+complete primitives. Bounded fixture qualification does not establish physical
+publication capacity for every admitted shape. The numerical method, background
+selection, seed behavior, output format and sparse input handling are unchanged.
+
+For broad installed JASPAR selections, core's public importer supports
+`tax_group="vertebrates", all_versions=FALSE` with an explicit distinct
+`key_namespace`. Keep external motif IDs and source experimental-species tags;
+use an analysis organism/build label only for the intended genome association.
