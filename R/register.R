@@ -8,5 +8,7 @@
 register_operation_pack <- function() {
   scworkbench::wb_operation_pack_register(
     system.file("scworkbench", "operation-pack.json", package = "scwbATAC"),
-    list(`scwbatac::chromvar` = .atac_chromvar))
+    list(`scwbatac::chromvar` = .atac_chromvar,
+      `scwbatac::chromvar_fit` = .atac_chromvar_fit,
+      `scwbatac::chromvar_apply` = .atac_chromvar_apply))
 }

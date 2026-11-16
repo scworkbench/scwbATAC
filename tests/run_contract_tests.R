@@ -2,6 +2,8 @@
 # expensive chromVAR method tests only when explicitly requested.
 if (identical(Sys.getenv("SCWBATAC_RUN_SUITE", ""), "1")) {
   cases <- list(
+    list(name = "reference_kernel", file = "tests/test_chromvar_reference_kernel.R",
+      flag = "SCWBATAC_RUN_REFERENCE_KERNEL", n = 1L),
     list(name = "live_and_cached", file = "tests/test_chromvar_pack_contract.R",
       flag = "SCWBATAC_RUN_TESTS", n = 2L),
     list(name = "negatives", file = "tests/test_chromvar_negative_contract.R",

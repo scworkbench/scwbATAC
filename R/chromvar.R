@@ -116,7 +116,11 @@
     dimnames = list(feature_ids, selected))
 }
 
-.atac_background <- function(object, params) {
+.atac_background <- function(object, params, .audit = FALSE) {
+  result <- function(indices, bias, attempt) {
+    if (!.audit) return(indices)
+    list(indices = indices, bias = as.numeric(bias), attempt = as.integer(attempt))
+  }
   attempt <- function(bias = NULL) {
     args <- list(object = object,
       niterations = as.integer(params$background_iterations),
@@ -126,7 +130,7 @@
     do.call(chromVAR::getBackgroundPeaks, args)
   }
   first <- tryCatch(attempt(), error = identity)
-  if (!inherits(first, "error")) return(first)
+  if (!inherits(first, "error")) return(result(first, SummarizedExperiment::rowData(object)$bias, 0L))
   message <- conditionMessage(first)
   if (!grepl("chol.default\\(cov\\(norm_mat\\)\\)|leading minor",
       message, perl = TRUE)) stop(first)
@@ -135,11 +139,13 @@
   scale <- stats::sd(bias, na.rm = TRUE)
   if (!is.finite(scale) || scale <= 0) scale <- 1
   rank <- rank(bias, ties.method = "first") / max(1L, length(bias))
+  attempt_index <- 0L
   for (candidate in list(bias + rank * scale * 1e-4,
       bias + rank * scale * 1e-3, bias + rank * scale * 1e-2, rank)) {
-    result <- tryCatch(attempt(candidate), error = identity)
-    if (!inherits(result, "error")) return(result)
-    first <- result
+    attempt_index <- attempt_index + 1L
+    candidate_result <- tryCatch(attempt(candidate), error = identity)
+    if (!inherits(candidate_result, "error")) return(result(candidate_result, candidate, attempt_index))
+    first <- candidate_result
   }
   stop(first)
 }
@@ -151,158 +157,8 @@
 }
 
 .atac_chromvar <- function(readers, writers, params, context) {
-  genomic <- readers$genomic_source()
-  library <- readers$motif_library()
-  cached <- readers$motif_match_set()
-  source_cells <- as.character(context$inputs$matrix$cells)
-  source_features <- as.character(context$inputs$matrix$features)
-  if (!identical(source_cells,
-      as.character(unlist(genomic$cell_id, use.names = FALSE))) ||
-      !identical(source_features, vapply(genomic$peaks,
-        function(x) .atac_scalar(x$feature_id), character(1))) ||
-      !identical(.atac_scalar(genomic$feature_type), "peak") ||
-      !nzchar(.atac_scalar(genomic$genome_provider)))
-    .atac_fail("authenticated source is not one ordered peak matrix with a genome provider")
-  provider <- .atac_scalar(genomic$genome_provider)
-  genome <- tryCatch(getExportedValue(provider, provider), error = identity)
-  if (inherits(genome, "error") || !inherits(genome, "BSgenome"))
-    .atac_fail("core-attested provider did not export a BSgenome singleton")
-  provider_builds <- unique(stats::na.omit(as.character(
-    GenomeInfoDb::genome(genome))))
-  if (length(provider_builds) != 1L || !identical(provider_builds[[1L]],
-      .atac_scalar(genomic$genome_build)))
-    .atac_fail("installed genome provider build differs from the authenticated matrix build")
-  library_row <- library$library
-  if (nzchar(.atac_scalar(library_row$organism)) &&
-      !identical(.atac_scalar(library_row$organism),
-        .atac_scalar(genomic$organism)))
-    .atac_fail("motif library organism differs from matrix organism")
-  if (nzchar(.atac_scalar(library_row$genome_build)) &&
-      !identical(.atac_scalar(library_row$genome_build),
-        .atac_scalar(genomic$genome_build)))
-    .atac_fail("motif library build differs from matrix genome build")
-  ranges <- .atac_peak_ranges(genomic, provider)
-  filtered <- .atac_filter_seqlevels(ranges, genome, params)
-  ranges <- ranges[filtered$keep]
-  features <- source_features[filtered$keep]
-  chunks <- split(source_cells,
-    ceiling(seq_along(source_cells) / as.integer(params$chunk_size)))
-  pieces <- lapply(chunks, function(cells) {
-    piece <- readers$chunks(features = source_features,
-      cells = as.character(cells))
-    if (!identical(as.character(piece$feature_id), source_features) ||
-        !identical(as.character(piece$cell_id), as.character(cells)))
-      .atac_fail("typed slice changed authenticated feature or cell order")
-    methods::as(Matrix::Matrix(piece$values[filtered$keep, , drop = FALSE],
-      sparse = TRUE), "dgCMatrix")
-  })
-  counts <- methods::as(do.call(cbind, pieces), "dgCMatrix")
-  dimnames(counts) <- list(features, source_cells)
-  materialized_dimensions <- as.integer(dim(counts))
-  materialized_nonzeros <- as.integer(Matrix::nnzero(counts))
-  materialized_bytes <- as.numeric(utils::object.size(counts))
-  nonzero <- Matrix::rowSums(counts) > 0
-  if (!any(nonzero)) .atac_fail("selected peak matrix contains no nonzero peaks")
-  counts <- counts[nonzero, , drop = FALSE]
-  ranges <- ranges[nonzero]
-  features <- features[nonzero]
-  motifs <- .atac_motifs(library, params$motifs)
-  motif_meta <- data.frame(motif_key = names(motifs),
-    motif_id = vapply(motifs, TFBSTools::ID, character(1)),
-    motif_name = vapply(motifs, TFBSTools::name, character(1)),
-    stringsAsFactors = FALSE)
-  se <- SummarizedExperiment::SummarizedExperiment(
-    assays = list(counts = counts), rowRanges = ranges,
-    colData = S4Vectors::DataFrame(cell_id = source_cells,
-      row.names = source_cells))
-  se <- chromVAR::addGCBias(se, genome = genome)
-  previous <- tryCatch(BiocParallel::registered(), error = identity)
-  suppressWarnings(BiocParallel::register(BiocParallel::SerialParam(),
-    default = TRUE))
-  on.exit(if (is.list(previous) && length(previous)) try(
-    suppressWarnings(BiocParallel::register(previous[[1L]], default = TRUE)),
-    silent = TRUE), add = TRUE)
-  match_source <- if (is.null(params$motif_match_set)) "computed" else
-    "registry"
-  matches <- if (identical(match_source, "computed"))
-    motifmatchr::matchMotifs(pwms = motifs, subject = se,
-      genome = genome, p.cutoff = as.numeric(params$motif_p_cutoff),
-      w = as.integer(params$motif_w)) else
-    .atac_cached_matches(cached, features, params$motifs, library, genomic)
-  assay <- if (inherits(matches, "SummarizedExperiment"))
-    SummarizedExperiment::assay(matches) else matches
-  match_counts <- Matrix::colSums(assay)
-  keep <- match_counts >= as.integer(params$min_motif_peaks)
-  if (!is.null(params$max_motif_peaks)) keep <- keep &
-    match_counts <= as.integer(params$max_motif_peaks)
-  if (!any(keep)) .atac_fail("no motifs remain after peak-count filters")
-  matches <- matches[, keep, drop = FALSE]
-  assay <- if (inherits(matches, "SummarizedExperiment"))
-    SummarizedExperiment::assay(matches) else matches
-  match_counts <- as.integer(match_counts[keep])
-  motif_meta <- motif_meta[match(colnames(assay), motif_meta$motif_key),
-    , drop = FALSE]
-  background <- .atac_background(se, params)
-  deviations <- chromVAR::computeDeviations(se, matches,
-    background_peaks = background)
-  variability <- chromVAR::computeVariability(deviations,
-    bootstrap_error = FALSE)
-  z <- SummarizedExperiment::assay(deviations, "z")
-  raw <- SummarizedExperiment::assay(deviations, "deviations")
-  if (!identical(rownames(z), rownames(raw)) ||
-      !identical(colnames(z), colnames(raw)))
-    .atac_fail("deviation terminals disagree on their ordered axes")
-  data <- as.data.frame(SummarizedExperiment::rowData(deviations))
-  data$motif_key <- rownames(z)
-  data$matched_peaks <- match_counts[match(data$motif_key,
-    colnames(assay))]
-  meta <- motif_meta[match(data$motif_key, motif_meta$motif_key),
-    , drop = FALSE]
-  variability$motif_key <- rownames(variability)
-  summary <- data.frame(motif_key = as.character(data$motif_key),
-    motif_id = as.character(meta$motif_id),
-    motif_name = as.character(meta$motif_name),
-    motif_library = .atac_scalar(library$motif_library),
-    collection = .atac_scalar(library_row$collection),
-    source_id = .atac_scalar(library_row$source_id),
-    source_version = .atac_scalar(library_row$source_version),
-    genome_pkg = provider,
-    genome_build = .atac_scalar(genomic$genome_build),
-    organism = .atac_scalar(genomic$organism),
-    matched_peaks = as.integer(data$matched_peaks),
-    fraction_matches = as.numeric(data$fractionMatches),
-    fraction_background_overlap = as.numeric(
-      data$fractionBackgroundOverlap),
-    variability = as.numeric(variability$variability[match(
-      data$motif_key, variability$motif_key)]),
-    variability_p_value = as.numeric(variability$p_value[match(
-      data$motif_key, variability$motif_key)]),
-    variability_p_value_adj = as.numeric(variability$p_value_adj[match(
-      data$motif_key, variability$motif_key)]),
-    mean_abs_z = rowMeans(abs(z), na.rm = TRUE),
-    stringsAsFactors = FALSE)
-  writers$declare_runtime_cell_family_keys(rownames(z))
-  writers$write_terminal_primitive("deviation_z", .atac_family(z))
-  writers$write_terminal_primitive("deviation_raw", .atac_family(raw))
-  writers$write_terminal_primitive("motif_summary",
-    scworkbench::wb_prim_obs_table(summary,
-      table_type = "chromvar_summary", entity_kind = "motif",
-      meta = list(matrix_id = .atac_scalar(genomic$matrix_id),
-        genome_pkg = provider,
-        genome_provider_version = as.character(utils::packageVersion(provider)),
-        motif_library = .atac_scalar(library$motif_library),
-        motif_match_set = params$motif_match_set,
-        motif_match_source = match_source,
-        seqlevels_mode = params$seqlevels_mode,
-        seqlevels_kept = filtered$kept,
-        seqlevels_dropped = filtered$dropped,
-        n_peaks_input = as.integer(filtered$input),
-        n_peaks_retained = as.integer(filtered$retained),
-        n_peaks_nonzero = as.integer(length(features)),
-        n_motifs = as.integer(nrow(summary)),
-        selected_materialized_matrix_dimensions =
-          materialized_dimensions,
-        selected_materialized_matrix_nonzeros = materialized_nonzeros,
-        selected_materialized_matrix_bytes = materialized_bytes)))
+  fitted <- .atac_fit_reference(readers, params, context, .score = TRUE)
+  result <- .atac_reference_summary(fitted$model, fitted$deviations)
+  .atac_write_scores(writers, result)
   invisible(list(status = "ok"))
 }

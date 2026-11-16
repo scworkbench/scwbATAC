@@ -3,7 +3,7 @@
   "namespace": "scwbatac",
   "package": {
     "name": "scwbATAC",
-    "version": "0.1.2"
+    "version": "0.1.3"
   },
   "backend": "R",
   "entry_point": "scwbATAC::register_operation_pack",
@@ -46,7 +46,7 @@
       "dependencies": [
       {"requirement_id": "scworkbench_runtime", "kind": "r_package", "name": "scworkbench",
         "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.10,<0.2.0"},
+          "specifier": ">=0.1.11,<0.2.0"},
         "disposition": "required", "import_probe": "wb_prim_cell_vector_family"},
       {"requirement_id": "chromvar", "kind": "r_package", "name": "chromVAR",
         "version": {"scheme": "r_package_version_constraint_v1",
@@ -168,6 +168,569 @@
           "kind": "obs_table",
           "table_type": "chromvar_summary",
           "entity_kind": "motif"
+        }
+      ]
+    },
+    {
+      "name": "chromvar_fit",
+      "qualified_name": "scwbatac::chromvar_fit",
+      "title": "Fit a frozen chromVAR reference",
+      "description": "Retain ordered peaks, motif matches, GC, healthy expectation and background indices in an authenticated model.",
+      "runner": ".atac_chromvar_fit",
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "motif_library": {
+            "type": "string",
+            "minLength": 1
+          },
+          "motifs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "motif_match_set": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "default": null
+          },
+          "min_motif_peaks": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 10
+          },
+          "max_motif_peaks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "motif_p_cutoff": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 1,
+            "default": 5e-05
+          },
+          "motif_w": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 7
+          },
+          "seqlevels_mode": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "all"
+            ],
+            "default": "standard"
+          },
+          "seqlevels_include": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "seqlevels_exclude": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "background_iterations": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 50
+          },
+          "background_w": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "default": 0.1
+          },
+          "background_bs": {
+            "type": "integer",
+            "minimum": 2,
+            "default": 50
+          },
+          "chunk_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 256
+          },
+          "seed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": null
+          },
+          "model_id_out": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "motif_library",
+          "model_id_out"
+        ]
+      },
+      "dependencies": [
+        {
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.11,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_cell_vector_family"
+        },
+        {
+          "requirement_id": "chromvar",
+          "kind": "r_package",
+          "name": "chromVAR",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "chromVAR"
+        },
+        {
+          "requirement_id": "motifmatchr",
+          "kind": "r_package",
+          "name": "motifmatchr",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "motifmatchr"
+        },
+        {
+          "requirement_id": "tfbstools",
+          "kind": "r_package",
+          "name": "TFBSTools",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "TFBSTools"
+        },
+        {
+          "requirement_id": "matrix",
+          "kind": "r_package",
+          "name": "Matrix",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "Matrix"
+        },
+        {
+          "requirement_id": "summarized_experiment",
+          "kind": "r_package",
+          "name": "SummarizedExperiment",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "SummarizedExperiment"
+        },
+        {
+          "requirement_id": "genomic_ranges",
+          "kind": "r_package",
+          "name": "GenomicRanges",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "GenomicRanges"
+        },
+        {
+          "requirement_id": "genome_info_db",
+          "kind": "r_package",
+          "name": "GenomeInfoDb",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "GenomeInfoDb"
+        },
+        {
+          "requirement_id": "s4vectors",
+          "kind": "r_package",
+          "name": "S4Vectors",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "S4Vectors"
+        },
+        {
+          "requirement_id": "biocparallel",
+          "kind": "r_package",
+          "name": "BiocParallel",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "BiocParallel"
+        },
+        {
+          "requirement_id": "provider",
+          "kind": "dynamic_matrix_registry_package",
+          "matrix_input": "matrix",
+          "registry_read": "genomic_source",
+          "metadata_field": "genome_provider",
+          "ecosystem": "R",
+          "package_name_scheme": "r_package_name_v1",
+          "probe": "r_namespace_exports_v1",
+          "disposition": "required",
+          "version_policy": "record_resolved_installed_version_v1"
+        }
+      ],
+      "promotion_closure": {
+        "model": [
+          "model",
+          "fit_summary"
+        ],
+        "fit_summary": [
+          "model",
+          "fit_summary"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "required": true,
+          "participation": "selected",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "chunks",
+          "value_policy": "nonnegative_integer_v1"
+        }
+      ],
+      "registry_reads": [
+        {
+          "name": "genomic_source",
+          "kind": "genomic_matrix_source",
+          "matrix_input": "matrix"
+        },
+        {
+          "name": "motif_library",
+          "kind": "motif_library",
+          "library_parameter": "motif_library"
+        },
+        {
+          "name": "motif_match_set",
+          "kind": "motif_match_set",
+          "match_set_parameter": "motif_match_set"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "matrix_trained_contained_model_closure_policy": {
+            "policy": "matrix_trained_contained_model_closure.v1",
+            "engine": "chromvar",
+            "model_type": "chromvar_reference",
+            "primary_path": "model.rds",
+            "source_matrix_input": "matrix",
+            "paired_space_output": null,
+            "latent_dimensions_parameter": null,
+            "model_id_parameter": "model_id_out",
+            "required_sibling_terminals": [
+              "fit_summary"
+            ],
+            "file_order": "utf8_path_lexicographic_v1",
+            "maximum_file_count": 1,
+            "maximum_total_bytes": 1073741824
+          }
+        },
+        {
+          "name": "fit_summary",
+          "kind": "obs_table",
+          "table_type": "chromvar_fit_summary",
+          "entity_kind": "motif"
+        }
+      ]
+    },
+    {
+      "name": "chromvar_apply",
+      "qualified_name": "scwbatac::chromvar_apply",
+      "title": "Apply a frozen chromVAR reference",
+      "description": "Score query counts against the retained healthy expectation and background without refitting; reject unsupported healthy-zero query-positive peaks.",
+      "runner": ".atac_chromvar_apply",
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 256
+          }
+        }
+      },
+      "dependencies": [
+        {
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.11,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_cell_vector_family"
+        },
+        {
+          "requirement_id": "chromvar",
+          "kind": "r_package",
+          "name": "chromVAR",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "chromVAR"
+        },
+        {
+          "requirement_id": "motifmatchr",
+          "kind": "r_package",
+          "name": "motifmatchr",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "motifmatchr"
+        },
+        {
+          "requirement_id": "tfbstools",
+          "kind": "r_package",
+          "name": "TFBSTools",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "TFBSTools"
+        },
+        {
+          "requirement_id": "matrix",
+          "kind": "r_package",
+          "name": "Matrix",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "Matrix"
+        },
+        {
+          "requirement_id": "summarized_experiment",
+          "kind": "r_package",
+          "name": "SummarizedExperiment",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "SummarizedExperiment"
+        },
+        {
+          "requirement_id": "genomic_ranges",
+          "kind": "r_package",
+          "name": "GenomicRanges",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "GenomicRanges"
+        },
+        {
+          "requirement_id": "genome_info_db",
+          "kind": "r_package",
+          "name": "GenomeInfoDb",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "GenomeInfoDb"
+        },
+        {
+          "requirement_id": "s4vectors",
+          "kind": "r_package",
+          "name": "S4Vectors",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "S4Vectors"
+        },
+        {
+          "requirement_id": "biocparallel",
+          "kind": "r_package",
+          "name": "BiocParallel",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "BiocParallel"
+        },
+        {
+          "requirement_id": "provider",
+          "kind": "dynamic_matrix_registry_package",
+          "matrix_input": "counts",
+          "registry_read": "genomic_source",
+          "metadata_field": "genome_provider",
+          "ecosystem": "R",
+          "package_name_scheme": "r_package_name_v1",
+          "probe": "r_namespace_exports_v1",
+          "disposition": "required",
+          "version_policy": "record_resolved_installed_version_v1"
+        }
+      ],
+      "promotion_closure": {
+        "deviation_z": [
+          "deviation_raw",
+          "deviation_z",
+          "motif_summary"
+        ],
+        "deviation_raw": [
+          "deviation_raw",
+          "deviation_z",
+          "motif_summary"
+        ],
+        "motif_summary": [
+          "deviation_raw",
+          "deviation_z",
+          "motif_summary"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "kind": "model_ref",
+          "required": true,
+          "participation": "reference"
+        },
+        {
+          "name": "counts",
+          "kind": "matrix",
+          "required": true,
+          "participation": "selected",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "chunks",
+          "value_policy": "nonnegative_integer_v1"
+        }
+      ],
+      "registry_reads": [
+        {
+          "name": "genomic_source",
+          "kind": "genomic_matrix_source",
+          "matrix_input": "counts"
+        }
+      ],
+      "dimension_policies": [
+        {
+          "output": "deviation_z",
+          "policy": "runtime_ordered_cell_family_v1",
+          "group": "motif_keys",
+          "source_read": "genomic_source",
+          "row_order": "cell_major_then_declared_key_v1",
+          "missing_values": "allowed",
+          "maximum_keys": 10000,
+          "maximum_rows": 33554432
+        },
+        {
+          "output": "deviation_raw",
+          "policy": "runtime_ordered_cell_family_v1",
+          "group": "motif_keys",
+          "source_read": "genomic_source",
+          "row_order": "cell_major_then_declared_key_v1",
+          "missing_values": "allowed",
+          "maximum_keys": 10000,
+          "maximum_rows": 33554432
+        }
+      ],
+      "outputs": [
+        {
+          "name": "deviation_z",
+          "kind": "cell_vector_family",
+          "value_kind": "continuous",
+          "axis_source": "counts"
+        },
+        {
+          "name": "deviation_raw",
+          "kind": "cell_vector_family",
+          "value_kind": "continuous",
+          "axis_source": "counts"
+        },
+        {
+          "name": "motif_summary",
+          "kind": "obs_table",
+          "table_type": "chromvar_summary",
+          "entity_kind": "motif"
+        }
+      ],
+      "self_linked_contained_model_reads": [
+        {
+          "name": "fitted_model",
+          "input": "model",
+          "reader": "read_self_linked_contained_model_payload",
+          "allowed_models": [
+            {
+              "engine": "chromvar",
+              "model_type": "chromvar_reference"
+            }
+          ],
+          "linkage_policy": "authenticated_existing_source_and_cell_linkage_v1",
+          "maximum_file_count": 1,
+          "maximum_total_bytes": 1073741824,
+          "call_discipline": "exactly_once"
         }
       ]
     }
