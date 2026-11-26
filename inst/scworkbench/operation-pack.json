@@ -3,11 +3,84 @@
   "namespace": "scwbatac",
   "package": {
     "name": "scwbATAC",
-    "version": "0.1.3"
+    "version": "0.1.4"
   },
   "backend": "R",
   "entry_point": "scwbATAC::register_operation_pack",
   "operations": [
+    {
+      "name": "hvp_select",
+      "qualified_name": "scwbatac::hvp_select",
+      "title": "Highly variable peak selection",
+      "description": "Select highly variable peaks by raw or log-depth-adjusted binary accessibility variance with detection-percentage filtering.",
+      "runner": ".atac_hvp_select",
+      "dependencies": [
+        {
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "disposition": "required",
+          "import_probe": "wb_prim_feature_table",
+          "version": {"scheme": "r_package_version_constraint_v1", "specifier": ">=0.1.0,<1.0.0"}
+        },
+        {
+          "requirement_id": "matrix_runtime",
+          "kind": "r_package",
+          "name": "Matrix",
+          "disposition": "required",
+          "import_probe": "rowSums",
+          "version": {"scheme": "r_package_version_constraint_v1", "specifier": ">=1.3.0"}
+        }
+      ],
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "n_features": {"type": "integer", "minimum": 1, "maximum": 1000000, "default": 25000},
+          "depth_adjustment": {"type": "boolean", "default": true},
+          "min_detection_pct": {"type": "number", "minimum": 0, "maximum": 100, "default": 0},
+          "max_detection_pct": {"type": "number", "minimum": 0, "maximum": 100, "default": 100},
+          "chunk_size": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 256}
+        }
+      },
+      "inputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "participation": "selected",
+          "read_mode": "ordered_cells",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "matrix_chunks",
+          "value_policy": "nonnegative_integer_v1"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "selected_features",
+          "kind": "feature_table",
+          "table_type": "feature_selection_table",
+          "feature_associations": {"policy": "supplied", "registry_source": "matrix"}
+        },
+        {
+          "name": "fit_summary",
+          "kind": "obs_table",
+          "table_type": "hvp_select_summary",
+          "entity_kind": "matrix"
+        }
+      ],
+      "promotion_closure": {
+        "selected_features": ["fit_summary", "selected_features"],
+        "fit_summary": ["fit_summary", "selected_features"]
+      },
+      "registry_reads": [
+        {
+          "name": "feature_annotations",
+          "kind": "matrix_feature_annotations",
+          "matrix_input": "matrix",
+          "fields": ["feature_type"]
+        }
+      ]
+    },
     {
       "name": "chromvar",
       "qualified_name": "scwbatac::chromvar",

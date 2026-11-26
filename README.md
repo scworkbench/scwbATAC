@@ -1,6 +1,6 @@
 # scwbATAC
 
-`scwbATAC` owns the `scwbatac::chromvar` method for scworkbench. Install the
+`scwbATAC` owns chromVAR and highly variable peak selection for scworkbench. Install the
 pack and its Bioconductor dependencies, then explicitly load the installed pack
 with `scworkbench::wb_operation_pack_load("scwbATAC")` before execution. The engine
 retains the matrix, genome-provider, motif-library and optional cached-match
@@ -23,6 +23,17 @@ reruns across different dependency versions.
 Historical unqualified core `chromvar` runs retain their recorded operation
 identity. New executions use `scwbatac::chromvar`, and recipient artifact and
 provenance inspection remains possible without activating this pack.
+
+## Highly variable peak selection (0.1.4)
+
+`scwbatac::hvp_select` ranks peaks from a peak-annotated raw count matrix
+using binary accessibility. It reads ordered cell blocks and, by default,
+ranks by per-peak residual variance after adjusting for the log-transformed
+number of detected peaks in each cell. Set `depth_adjustment = FALSE` to
+rank by raw binary variance. The detection-percentage bounds are inclusive.
+The `selected_features` output contains every peak, its rank and a selection
+flag. It and the `fit_summary` are retained together. This operation does
+not change the existing chromVAR methods or capacity settings.
 
 Run the source-worktree contract suite with `SCWBATAC_RUN_SUITE=1` and
 `SCWBATAC_CORE_SOURCE` set to the exact compatible scworkbench worktree:

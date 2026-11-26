@@ -13,7 +13,9 @@ if (identical(Sys.getenv("SCWBATAC_RUN_SUITE", ""), "1")) {
     list(name = "output_shape", file = "tests/test_chromvar_output_shape_contract.R",
       flag = "SCWBATAC_RUN_SHAPE", n = 1L),
     list(name = "seqlevels", file = "tests/test_chromvar_seqlevels_contract.R",
-      flag = "SCWBATAC_RUN_SEQLEVELS", n = 1L)
+      flag = "SCWBATAC_RUN_SEQLEVELS", n = 1L),
+    list(name = "hvp", file = "tests/test_hvp_select_contract.R",
+      flag = "SCWBATAC_RUN_HVP", n = 2L)
   )
   discovered <- sum(vapply(cases, `[[`, integer(1), "n"))
   passed <- failed <- 0L

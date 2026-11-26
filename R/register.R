@@ -2,7 +2,7 @@
 
 #' Register the scwbATAC operation pack
 #'
-#' Activation authenticates the installed ABI-v3 manifest and records the
+#' Activation authenticates the installed operation manifest and records the
 #' fixed and matrix-selected dynamic R dependencies before dispatch.
 #' @export
 register_operation_pack <- function() {
@@ -10,5 +10,6 @@ register_operation_pack <- function() {
     system.file("scworkbench", "operation-pack.json", package = "scwbATAC"),
     list(`scwbatac::chromvar` = .atac_chromvar,
       `scwbatac::chromvar_fit` = .atac_chromvar_fit,
-      `scwbatac::chromvar_apply` = .atac_chromvar_apply))
+      `scwbatac::chromvar_apply` = .atac_chromvar_apply,
+      `scwbatac::hvp_select` = .atac_hvp_select))
 }
