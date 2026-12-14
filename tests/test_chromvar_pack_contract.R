@@ -108,25 +108,29 @@ if (nzchar(.atac_core_root)) {
       as.integer(oracle$selected_matrix$nonzero)),
     is.finite(meta$selected_materialized_matrix_bytes),
     meta$selected_materialized_matrix_bytes > 0)
-  transition <- result$run$operation_pack_transition
-  stage <- file.path(scworkbench:::.wb_operation_pack_v2_store(
-    result$session$staging_bundle), transition$transition_id)
-  record <- scworkbench:::.wb_operation_pack_v2_record_validate(stage,
-    load_payloads = TRUE)
-  stopifnot(isTRUE(record$ok))
-  registry <- stats::setNames(record$request$registry_reads,
-    vapply(record$request$registry_reads, `[[`, character(1), "name"))
-  stopifnot(setequal(names(registry),
-    c("genomic_source", "motif_library", "motif_match_set")))
-  for (name in names(registry)) stopifnot(
-    nchar(registry[[name]]$descriptor$ancestry_identity$sha256) == 64L)
-  genomic <- jsonlite::read_json(file.path(stage, "registry_reads",
-    "genomic_source", "payload.json"), simplifyVector = FALSE)
-  library <- jsonlite::read_json(file.path(stage, "registry_reads",
-    "motif_library", "payload.json"), simplifyVector = FALSE)
-  matches <- jsonlite::read_json(file.path(stage, "registry_reads",
-    "motif_match_set", "payload.json"), simplifyVector = FALSE)
-  provider <- record$request$dependency_resolution$dynamic[[1L]]
+  # Compare the completed invocation to independently resolved registry values.
+  bundle <- result$session$staging_bundle
+  run <- result$run
+  stage <- scworkbench:::.wb_pack_call_path(bundle, run$run_id)
+  record <- scworkbench:::.wb_operation_pack_record_validate(stage, load_payloads = TRUE)
+  ledger <- record$ledger
+  stopifnot(isTRUE(record$ok), identical(ledger$completion, "complete"),
+    identical(ledger$run_id, run$run_id), identical(ledger$operation, run$op_name))
+  op <- scworkbench:::.wb_operation_pack_registry$operations[[run$op_name]]$definition$current_definition
+  mid <- oracle$input$matrix
+  cells <- oracle$input$cell_ids
+  inputs <- list(matrix = list(matrix_id = mid, cell_id = cells,
+    feature_id = scworkbench::wb_features(bundle, matrix_id = mid)$feature_id))
+  values <- scworkbench:::.wb_pack_registry_values(bundle, op, inputs, cells, run$params)
+  facts <- scworkbench:::.wb_pack_dependency_facts(op, values)
+  stopifnot(setequal(names(values), c("genomic_source", "motif_library", "motif_match_set")),
+    identical(facts, run$inputs$registry_dependencies),
+    identical(scworkbench:::.wb_operation_pack_canonical_json(facts),
+      scworkbench:::.wb_operation_pack_canonical_json(ledger$dependencies)))
+  genomic <- values$genomic_source
+  library <- values$motif_library
+  matches <- values$motif_match_set
+  provider <- ledger$resolved_dependencies$provider
   version <- as.character(utils::packageVersion(expected_params$genome_pkg))
   artifact_identity <- scworkbench:::.wb_operation_pack_v2_identity_plain(
     "scworkbench.r_package.artifact.v1",
@@ -140,7 +144,9 @@ if (nzchar(.atac_core_root)) {
     identical(genomic$genome_provider, expected_params$genome_pkg),
     identical(library$motif_library, expected_params$motif_library),
     identical(matches$selection, expected_params$motif_match_set),
-    identical(provider$provider_name, expected_params$genome_pkg),
+    identical(provider$name, expected_params$genome_pkg),
+    identical(provider$version, version),
+    identical(provider$resolved_package$name, expected_params$genome_pkg),
     identical(provider$resolved_package$version, version),
     identical(provider$resolved_package$artifact_identity,
       artifact_identity),
@@ -181,13 +187,14 @@ test_chromvar_live_oracle <- function() {
   manifest <- system.file("scworkbench", "operation-pack.json",
     package = "scwbATAC")
   try(scworkbench::wb_operation_pack_unload("scwbatac"), silent = TRUE)
+  initial <- scworkbench::wb_art_list(fixture$bundle)
   missing_pack <- try(scworkbench::wb_session_run_op(
     scworkbench::wb_session_new(), fixture$bundle,
     "scwbatac::chromvar", inputs = list(matrix = "ATAC_counts",
       motif_library = "jaspar2020_core_human", cell_set = "all")),
     silent = TRUE)
   stopifnot(inherits(missing_pack, "try-error"),
-    nrow(scworkbench::wb_art_list(fixture$bundle)) == 0L)
+    identical(scworkbench::wb_art_list(fixture$bundle), initial))
   scworkbench::wb_operation_pack_activate(manifest)
   stopifnot(sum(scworkbench::wb_list_ops() ==
     "scwbatac::chromvar") == 1L)
@@ -197,6 +204,7 @@ test_chromvar_live_oracle <- function() {
       matrix = "ATAC_counts", motif_library = "jaspar2020_core_human",
       min_motif_peaks = 3L, background_iterations = 3L,
       background_bs = 10L, chunk_size = 35L, cell_set = "all"))
+  on.exit(scworkbench::wb_session_discard(result$session), add = TRUE)
   oracle <- readRDS(file.path("tests", "fixtures",
     "old_core_chromvar_oracle.rds"))
   stopifnot(.atac_compare_oracle(result, oracle))
@@ -281,10 +289,11 @@ test_chromvar_live_oracle <- function() {
   }
   pack_free_code <- paste(
     "args <- commandArgs(TRUE)",
-    "devtools::load_all(args[[1L]], quiet = TRUE)",
+    "if (nzchar(args[[1L]])) devtools::load_all(args[[1L]], quiet = TRUE) else library(scworkbench)",
     "stopifnot(!'scwbatac::chromvar' %in% wb_list_ops())",
     "bundle <- wb_open_bundle(args[[2L]], read_only = TRUE)",
-    "stopifnot(nrow(wb_art_list(bundle)) == 3L)",
+    sprintf("stopifnot(identical(sort(wb_art_list(bundle)$artifact_id), sort(c(args[-(1:2)], %s))))",
+      paste(deparse(initial$artifact_id), collapse = "")),
     "for (id in args[-(1:2)]) stopifnot(!is.null(wb_art_load(bundle,id)))",
     "stopifnot(isTRUE(wb_bundle_validation_report(args[[2L]],level='recipient')$ok))",
     "wb_close_bundle(bundle)", sep = "; ")
@@ -316,6 +325,7 @@ test_chromvar_cached_oracle <- function() {
       motif_match_set = "cached_jaspar", min_motif_peaks = 3L,
       background_iterations = 3L, background_bs = 10L,
       chunk_size = 35L, cell_set = "all"))
+  on.exit(scworkbench::wb_session_discard(result$session), add = TRUE)
   oracle <- readRDS(file.path("tests", "fixtures",
     "old_core_chromvar_oracle.rds"))
   stopifnot(.atac_compare_oracle(result, oracle, cached = TRUE))
