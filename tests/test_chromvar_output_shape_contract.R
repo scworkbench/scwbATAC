@@ -3,7 +3,9 @@ test_chromvar_output_shape_contract <- function() {
   manifest<-system.file('scworkbench','operation-pack.json',package='scwbATAC')
   validated<-scworkbench::wb_operation_pack_manifest_validate(manifest)
   raw<-jsonlite::read_json(manifest,simplifyVector=FALSE)
-  policies<-raw$operations[[1]]$dimension_policies
+  chromvar <- Filter(function(op) identical(op$name, "chromvar"), raw$operations)
+  stopifnot(length(chromvar) == 1L)
+  policies <- chromvar[[1L]]$dimension_policies
   stopifnot(length(policies)==2L,all(vapply(policies,function(x)x$maximum_rows==2^25,TRUE)),all(vapply(policies,function(x)x$maximum_keys==10000L,TRUE)))
   schema<-jsonlite::read_json(system.file('protocol','operation-contract.schema.json',package='scworkbench'),simplifyVector=FALSE)
   policy_schema<-Filter(function(x)identical(x$properties$policy$const,'runtime_ordered_cell_family_v1'),schema[['$defs']]$operation$properties$dimension_policies$items$oneOf)[[1]]
