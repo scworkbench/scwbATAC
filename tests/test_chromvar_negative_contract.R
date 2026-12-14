@@ -130,10 +130,13 @@ test_chromvar_stale_source_contract <- function() {
         "SELECT * FROM prov_commits;")))
     after_files <- sort(list.files(fixture$root, all.files = TRUE,
       recursive = TRUE, no.. = TRUE))
-    if (!inherits(failure, "try-error") || !identical(before, after) ||
+    if (!inherits(failure, "try-error") ||
+        !grepl("Genomic registry source changed before promotion", as.character(failure), fixed = TRUE) ||
+        !identical(before, after) ||
         !identical(before_files, after_files))
       stop("stale source mutation was not rejected atomically: ", label,
         " result=", paste(as.character(failure), collapse = "\n"))
+    scworkbench::wb_session_discard(staged$session)
     .atac_test_close(fixture)
   }
   fixture <- .atac_test_fixture()
@@ -164,9 +167,12 @@ test_chromvar_stale_source_contract <- function() {
       "SELECT * FROM prov_commits;")))
   after_files <- sort(list.files(fixture$root, all.files = TRUE,
     recursive = TRUE, no.. = TRUE))
-  if (!inherits(failure, "try-error") || !identical(before, after) ||
+  if (!inherits(failure, "try-error") ||
+      !grepl("Genomic registry source changed before promotion", as.character(failure), fixed = TRUE) ||
+      !identical(before, after) ||
       !identical(before_files, after_files))
     stop("stale cached-match membership was not rejected atomically")
+  scworkbench::wb_session_discard(staged$session)
   .atac_test_close(fixture)
   cat("SCWBATAC_STALE_SOURCES_OK cases=4\n")
   TRUE
