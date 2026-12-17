@@ -1,0 +1,5 @@
+operation	file	arguments
+scwbatac::hvp_select	accessibility.R	-
+scwbatac::chromvar	accessibility.R	-
+scwbatac::chromvar_fit	accessibility.R	-
+scwbatac::chromvar_apply	accessibility.R	-

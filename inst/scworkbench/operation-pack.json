@@ -21,7 +21,10 @@
           "name": "scworkbench",
           "disposition": "required",
           "import_probe": "wb_prim_feature_table",
-          "version": {"scheme": "r_package_version_constraint_v1", "specifier": ">=0.1.0,<1.0.0"}
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<1.0.0"
+          }
         },
         {
           "requirement_id": "matrix_runtime",
@@ -29,18 +32,44 @@
           "name": "Matrix",
           "disposition": "required",
           "import_probe": "rowSums",
-          "version": {"scheme": "r_package_version_constraint_v1", "specifier": ">=1.3.0"}
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.3.0"
+          }
         }
       ],
       "params_schema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "n_features": {"type": "integer", "minimum": 1, "maximum": 1000000, "default": 25000},
-          "depth_adjustment": {"type": "boolean", "default": true},
-          "min_detection_pct": {"type": "number", "minimum": 0, "maximum": 100, "default": 0},
-          "max_detection_pct": {"type": "number", "minimum": 0, "maximum": 100, "default": 100},
-          "chunk_size": {"type": "integer", "minimum": 1, "maximum": 4096, "default": 256}
+          "n_features": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 25000
+          },
+          "depth_adjustment": {
+            "type": "boolean",
+            "default": true
+          },
+          "min_detection_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0
+          },
+          "max_detection_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 100
+          },
+          "chunk_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 256
+          }
         }
       },
       "inputs": [
@@ -59,7 +88,10 @@
           "name": "selected_features",
           "kind": "feature_table",
           "table_type": "feature_selection_table",
-          "feature_associations": {"policy": "supplied", "registry_source": "matrix"}
+          "feature_associations": {
+            "policy": "supplied",
+            "registry_source": "matrix"
+          }
         },
         {
           "name": "fit_summary",
@@ -69,17 +101,75 @@
         }
       ],
       "promotion_closure": {
-        "selected_features": ["fit_summary", "selected_features"],
-        "fit_summary": ["fit_summary", "selected_features"]
+        "selected_features": [
+          "fit_summary",
+          "selected_features"
+        ],
+        "fit_summary": [
+          "fit_summary",
+          "selected_features"
+        ]
       },
       "registry_reads": [
         {
           "name": "feature_annotations",
           "kind": "matrix_feature_annotations",
           "matrix_input": "matrix",
-          "fields": ["feature_type"]
+          "fields": [
+            "feature_type"
+          ]
         }
-      ]
+      ],
+      "public_interface": {
+        "intent": [
+          "hvp",
+          "select"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Accessibility matrix with every row annotated as a peak and at least two cells."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "n_features",
+            "type": "int",
+            "help": "Maximum number of eligible peaks to select in decreasing variability order."
+          },
+          {
+            "name": "depth_adjustment",
+            "type": "bool",
+            "help": "Rank binary accessibility after adjustment for log depth. FALSE ranks by unadjusted binary variance."
+          },
+          {
+            "name": "min_detection_pct",
+            "type": "dbl",
+            "help": "Lower eligibility limit on the percentage of cells detecting a peak, on a 0 to 100 scale."
+          },
+          {
+            "name": "max_detection_pct",
+            "type": "dbl",
+            "help": "Upper detection percentage on the same scale. Must be at least min_detection_pct."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "selected_features",
+            "description": "Peak-level variability and selection results after filtering by detection frequency."
+          },
+          {
+            "name": "fit_summary",
+            "description": "Peak selection settings and counts for checking depth adjustment and filtering."
+          }
+        ]
+      }
     },
     {
       "name": "chromvar",
@@ -87,92 +177,256 @@
       "title": "Genome-backed chromVAR motif deviations",
       "description": "Compute chromVAR deviations from one authenticated peak matrix, genomic-source snapshot, and bounded motif registry reads.",
       "runner": ".atac_chromvar",
-      "params_schema": {"type": "object", "additionalProperties": false,
-      "properties": {
-        "motif_library": {"type": "string", "minLength": 1},
-        "motifs": {"type": ["array", "null"], "uniqueItems": true,
-          "items": {"type": "string", "minLength": 1}, "default": null},
-        "motif_match_set": {"type": ["string", "null"], "minLength": 1,
-          "default": null},
-        "min_motif_peaks": {"type": "integer", "minimum": 1, "default": 10},
-        "max_motif_peaks": {"type": ["integer", "null"], "minimum": 1},
-        "motif_p_cutoff": {"type": "number", "exclusiveMinimum": 0,
-          "exclusiveMaximum": 1, "default": 0.00005},
-        "motif_w": {"type": "integer", "minimum": 1, "default": 7},
-        "seqlevels_mode": {"type": "string", "enum": ["standard", "all"],
-          "default": "standard"},
-        "seqlevels_include": {"type": ["array", "null"],
-          "uniqueItems": true, "items": {"type": "string", "minLength": 1},
-          "default": null},
-        "seqlevels_exclude": {"type": ["array", "null"],
-          "uniqueItems": true, "items": {"type": "string", "minLength": 1},
-          "default": null},
-        "background_iterations": {"type": "integer", "minimum": 1,
-          "default": 50},
-        "background_w": {"type": "number", "exclusiveMinimum": 0,
-          "default": 0.1},
-        "background_bs": {"type": "integer", "minimum": 2,
-          "default": 50},
-        "chunk_size": {"type": "integer", "minimum": 1, "maximum": 4096,
-          "default": 256}
-      }, "required": ["motif_library"]},
+      "params_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "motif_library": {
+            "type": "string",
+            "minLength": 1
+          },
+          "motifs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "motif_match_set": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "default": null
+          },
+          "min_motif_peaks": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 10
+          },
+          "max_motif_peaks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "motif_p_cutoff": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 1,
+            "default": 5e-05
+          },
+          "motif_w": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 7
+          },
+          "seqlevels_mode": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "all"
+            ],
+            "default": "standard"
+          },
+          "seqlevels_include": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "seqlevels_exclude": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": null
+          },
+          "background_iterations": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 50
+          },
+          "background_w": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "default": 0.1
+          },
+          "background_bs": {
+            "type": "integer",
+            "minimum": 2,
+            "default": 50
+          },
+          "chunk_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 256
+          }
+        },
+        "required": [
+          "motif_library"
+        ]
+      },
       "dependencies": [
-      {"requirement_id": "scworkbench_runtime", "kind": "r_package", "name": "scworkbench",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.11,<0.2.0"},
-        "disposition": "required", "import_probe": "wb_prim_cell_vector_family"},
-      {"requirement_id": "chromvar", "kind": "r_package", "name": "chromVAR",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "chromVAR"},
-      {"requirement_id": "motifmatchr", "kind": "r_package", "name": "motifmatchr",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "motifmatchr"},
-      {"requirement_id": "tfbstools", "kind": "r_package", "name": "TFBSTools",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "TFBSTools"},
-      {"requirement_id": "matrix", "kind": "r_package", "name": "Matrix",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "Matrix"},
-      {"requirement_id": "summarized_experiment", "kind": "r_package",
-        "name": "SummarizedExperiment",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "SummarizedExperiment"},
-      {"requirement_id": "genomic_ranges", "kind": "r_package",
-        "name": "GenomicRanges",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "GenomicRanges"},
-      {"requirement_id": "genome_info_db", "kind": "r_package",
-        "name": "GenomeInfoDb",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "GenomeInfoDb"},
-      {"requirement_id": "s4vectors", "kind": "r_package", "name": "S4Vectors",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "S4Vectors"},
-      {"requirement_id": "biocparallel", "kind": "r_package",
-        "name": "BiocParallel",
-        "version": {"scheme": "r_package_version_constraint_v1",
-          "specifier": ">=0.1.0,<999.0.0"},
-        "disposition": "required", "import_probe": "BiocParallel"},
-      {"requirement_id": "provider", "kind": "dynamic_matrix_registry_package",
-        "matrix_input": "matrix", "registry_read": "genomic_source",
-        "metadata_field": "genome_provider", "ecosystem": "R",
-        "package_name_scheme": "r_package_name_v1",
-        "probe": "r_namespace_exports_v1", "disposition": "required",
-        "version_policy": "record_resolved_installed_version_v1"}
-    ],
+        {
+          "requirement_id": "scworkbench_runtime",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.11,<0.2.0"
+          },
+          "disposition": "required",
+          "import_probe": "wb_prim_cell_vector_family"
+        },
+        {
+          "requirement_id": "chromvar",
+          "kind": "r_package",
+          "name": "chromVAR",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "chromVAR"
+        },
+        {
+          "requirement_id": "motifmatchr",
+          "kind": "r_package",
+          "name": "motifmatchr",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "motifmatchr"
+        },
+        {
+          "requirement_id": "tfbstools",
+          "kind": "r_package",
+          "name": "TFBSTools",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "TFBSTools"
+        },
+        {
+          "requirement_id": "matrix",
+          "kind": "r_package",
+          "name": "Matrix",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "Matrix"
+        },
+        {
+          "requirement_id": "summarized_experiment",
+          "kind": "r_package",
+          "name": "SummarizedExperiment",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "SummarizedExperiment"
+        },
+        {
+          "requirement_id": "genomic_ranges",
+          "kind": "r_package",
+          "name": "GenomicRanges",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "GenomicRanges"
+        },
+        {
+          "requirement_id": "genome_info_db",
+          "kind": "r_package",
+          "name": "GenomeInfoDb",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "GenomeInfoDb"
+        },
+        {
+          "requirement_id": "s4vectors",
+          "kind": "r_package",
+          "name": "S4Vectors",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "S4Vectors"
+        },
+        {
+          "requirement_id": "biocparallel",
+          "kind": "r_package",
+          "name": "BiocParallel",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<999.0.0"
+          },
+          "disposition": "required",
+          "import_probe": "BiocParallel"
+        },
+        {
+          "requirement_id": "provider",
+          "kind": "dynamic_matrix_registry_package",
+          "matrix_input": "matrix",
+          "registry_read": "genomic_source",
+          "metadata_field": "genome_provider",
+          "ecosystem": "R",
+          "package_name_scheme": "r_package_name_v1",
+          "probe": "r_namespace_exports_v1",
+          "disposition": "required",
+          "version_policy": "record_resolved_installed_version_v1"
+        }
+      ],
       "promotion_closure": {
-      "deviation_z": ["deviation_raw", "deviation_z", "motif_summary"],
-      "deviation_raw": ["deviation_raw", "deviation_z", "motif_summary"],
-      "motif_summary": ["deviation_raw", "deviation_z", "motif_summary"]
-    },
+        "deviation_z": [
+          "deviation_raw",
+          "deviation_z",
+          "motif_summary"
+        ],
+        "deviation_raw": [
+          "deviation_raw",
+          "deviation_z",
+          "motif_summary"
+        ],
+        "motif_summary": [
+          "deviation_raw",
+          "deviation_z",
+          "motif_summary"
+        ]
+      },
       "inputs": [
         {
           "name": "matrix",
@@ -242,7 +496,105 @@
           "table_type": "chromvar_summary",
           "entity_kind": "motif"
         }
-      ]
+      ],
+      "public_interface": {
+        "intent": [
+          "chromvar"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Peak counts with genomic coordinates and a genome provider matching the motif library."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "motif_library",
+            "type": "string",
+            "help": "Registered motif library ID matching the organism and genome build of the peak matrix."
+          },
+          {
+            "name": "motifs",
+            "type": "string_vec",
+            "help": "Motif IDs to score from the library. Omit to consider the available library."
+          },
+          {
+            "name": "motif_match_set",
+            "type": "string",
+            "help": "Registered cached motif matches for this peak axis and library. Omit to match sequences during the run."
+          },
+          {
+            "name": "min_motif_peaks",
+            "type": "int",
+            "help": "Minimum number of matching peaks needed to retain a motif."
+          },
+          {
+            "name": "max_motif_peaks",
+            "type": "int",
+            "help": "Upper limit on the number of matching peaks per motif. Use to exclude very broad matches."
+          },
+          {
+            "name": "motif_p_cutoff",
+            "type": "dbl",
+            "help": "Significance cutoff for sequence matches. Smaller values require stronger evidence for a match."
+          },
+          {
+            "name": "motif_w",
+            "type": "int",
+            "help": "Word length used by the motif scanner when computing sequence matches."
+          },
+          {
+            "name": "seqlevels_mode",
+            "type": "choice",
+            "help": "Choose which chromosome or contig names are eligible for sequence matching."
+          },
+          {
+            "name": "seqlevels_include",
+            "type": "string_vec",
+            "help": "Sequence names to retain under the selected sequence-level policy. Match the genome naming convention."
+          },
+          {
+            "name": "seqlevels_exclude",
+            "type": "string_vec",
+            "help": "Sequence names to omit from motif analysis, for example unwanted contigs."
+          },
+          {
+            "name": "background_iterations",
+            "type": "int",
+            "help": "Number of background peak draws used to estimate bias and variation in accessibility."
+          },
+          {
+            "name": "background_w",
+            "type": "dbl",
+            "help": "Width controlling the similarity of background peaks in GC content and accessibility."
+          },
+          {
+            "name": "background_bs",
+            "type": "int",
+            "help": "Number of bins per dimension used to match peaks during background sampling."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "deviation_z",
+            "description": "Standardized chromVAR deviations by cell and motif. Positive scores indicate accessibility above the matched background."
+          },
+          {
+            "name": "deviation_raw",
+            "description": "Motif deviations before standardization by background variability, keyed by cell and motif."
+          },
+          {
+            "name": "motif_summary",
+            "description": "Motif-level diagnostics for checking which motifs contributed to the cell scores."
+          }
+        ]
+      }
     },
     {
       "name": "chromvar_fit",
@@ -562,7 +914,112 @@
           "table_type": "chromvar_fit_summary",
           "entity_kind": "motif"
         }
-      ]
+      ],
+      "public_interface": {
+        "intent": [
+          "chromvar",
+          "fit"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Reference peak counts on the registered genome. Their peak order and background define the fitted model."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "motif_library",
+            "type": "string",
+            "help": "Registered motif library ID matching the organism and genome build of the peak matrix."
+          },
+          {
+            "name": "motifs",
+            "type": "string_vec",
+            "help": "Motif IDs to score from the library. Omit to consider the available library."
+          },
+          {
+            "name": "motif_match_set",
+            "type": "string",
+            "help": "Registered cached motif matches for this peak axis and library. Omit to match sequences during the run."
+          },
+          {
+            "name": "min_motif_peaks",
+            "type": "int",
+            "help": "Minimum number of matching peaks needed to retain a motif."
+          },
+          {
+            "name": "max_motif_peaks",
+            "type": "int",
+            "help": "Upper limit on the number of matching peaks per motif. Use to exclude very broad matches."
+          },
+          {
+            "name": "motif_p_cutoff",
+            "type": "dbl",
+            "help": "Significance cutoff for sequence matches. Smaller values require stronger evidence for a match."
+          },
+          {
+            "name": "motif_w",
+            "type": "int",
+            "help": "Word length used by the motif scanner when computing sequence matches."
+          },
+          {
+            "name": "seqlevels_mode",
+            "type": "choice",
+            "help": "Choose which chromosome or contig names are eligible for sequence matching."
+          },
+          {
+            "name": "seqlevels_include",
+            "type": "string_vec",
+            "help": "Sequence names to retain under the selected sequence-level policy. Match the genome naming convention."
+          },
+          {
+            "name": "seqlevels_exclude",
+            "type": "string_vec",
+            "help": "Sequence names to omit from motif analysis, for example unwanted contigs."
+          },
+          {
+            "name": "background_iterations",
+            "type": "int",
+            "help": "Number of background peak draws used to estimate bias and variation in accessibility."
+          },
+          {
+            "name": "background_w",
+            "type": "dbl",
+            "help": "Width controlling the similarity of background peaks in GC content and accessibility."
+          },
+          {
+            "name": "background_bs",
+            "type": "int",
+            "help": "Number of bins per dimension used to match peaks during background sampling."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          },
+          {
+            "name": "seed",
+            "type": "int",
+            "help": "Integer random seed for background sampling. Omit to use the runner policy."
+          },
+          {
+            "name": "model_id_out",
+            "type": "string",
+            "help": "Identifier assigned to the fitted model. Choose a distinct name for each fit."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "model",
+            "description": "Reference peak order, motif matches, GC content, expectation and background indices for chromvar_apply."
+          },
+          {
+            "name": "fit_summary",
+            "description": "Motif-level fit diagnostics for auditing the reference used in subsequent scoring."
+          }
+        ]
+      }
     },
     {
       "name": "chromvar_apply",
@@ -805,7 +1262,46 @@
           "maximum_total_bytes": 1073741824,
           "call_discipline": "exactly_once"
         }
-      ]
+      ],
+      "public_interface": {
+        "intent": [
+          "chromvar",
+          "apply"
+        ],
+        "inputs": [
+          {
+            "name": "model",
+            "label": "Model",
+            "help": "Retained or staged chromVAR fit defining the peak axis, expected accessibility and background peaks."
+          },
+          {
+            "name": "counts",
+            "label": "Counts",
+            "help": "Query peak counts aligned to the fitted reference. Peaks with zero reference support cannot acquire positive counts."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "deviation_z",
+            "description": "Standardized chromVAR deviations by cell and motif. Positive scores indicate accessibility above the matched background."
+          },
+          {
+            "name": "deviation_raw",
+            "description": "Motif deviations before standardization by background variability, keyed by cell and motif."
+          },
+          {
+            "name": "motif_summary",
+            "description": "Motif-level diagnostics for checking which motifs contributed to the cell scores."
+          }
+        ]
+      }
     }
   ]
 }

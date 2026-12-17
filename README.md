@@ -139,3 +139,23 @@ not make publication streaming. Apply summary metadata records the largest
 count block and selected nonzero count. The 2^25-row family bound and complete
 primitive publication costs described above still apply. Bounded fixture
 qualification is not a full-cohort memory or speed guarantee.
+
+## Executable operation examples
+
+* [accessibility.R](inst/examples/accessibility.R) — Select variable peaks, score motif deviations, fit a chromVAR reference and reapply it. Uses chromVAR mini_counts, JASPAR2020 and BSgenome.Hsapiens.UCSC.hg19.
+
+Each script creates a temporary bundle. The small datasets and computation
+budgets demonstrate the interfaces. Choose settings appropriate to the
+scientific question before analyzing real data.
+
+After installing the pack and its dependencies, run an example from the
+repository root in a fresh process.
+
+```sh
+Rscript --vanilla inst/examples/accessibility.R
+```
+
+The [operation index](inst/scworkbench/examples.tsv) links every operation
+to its installed example. With this pack active, use
+`wb$guide("scwbatac::hvp_select")` in scwbClient to see the call template,
+argument guidance and installed script path.
