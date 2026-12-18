@@ -1,0 +1,66 @@
+{
+  "scwbatac::hvp_select": {
+    "purpose": "Select highly variable peaks by raw or log-depth-adjusted binary accessibility variance with detection-percentage filtering.",
+    "assumptions": "Each selected feature must be a peak. Detection limits are percentages from zero to 100.",
+    "algorithm": "Binarize accessibility, filter by detection and rank by variance or residual variance.",
+    "definition": "Raw binary variance uses n minus one. Depth adjustment regresses detection on log1p of accessible peak count with intercept and divides residual sum of squares by n minus two. Constant depth falls back to raw variance.",
+    "outputs": "selected_features — Peak-level variability and selection results after filtering by detection frequency. fit_summary — Peak selection settings and counts for checking depth adjustment and filtering.",
+    "computation": "CPU sparse block cross-products and per-peak summaries avoid a dense residual matrix.",
+    "reproducibility": "Preserve feature universe, cell selection and detection limits.",
+    "compatibility": "Depth is the count of accessible peaks in the supplied axis. Raw fragment totals would give a different adjustment.",
+    "limitations": "Adjustment can remove genuine biology correlated with depth. Inspect fit_summary for the applied mode.",
+    "references": "Ordinary least squares with an intercept, R stats lm and var.",
+    "capabilities": {
+      "transformation": "feature_selection",
+      "input_scale": "binary_accessibility"
+    }
+  },
+  "scwbatac::chromvar": {
+    "purpose": "Compute chromVAR deviations from one authenticated peak matrix, genomic-source snapshot, and bounded motif registry reads.",
+    "assumptions": "Use genome-compatible peak coordinates and motif definitions.",
+    "algorithm": "Match motifs and construct bias-matched background peaks.",
+    "definition": "Compare observed motif accessibility to expected accessibility. Subtract the mean background deviation for the corrected deviation and divide by background standard deviation for the Z score.",
+    "outputs": "deviation_z — Standardized chromVAR deviations by cell and motif. Positive scores indicate accessibility above the matched background. deviation_raw — Motif deviations before standardization by background variability, keyed by cell and motif. motif_summary — Motif-level diagnostics for checking which motifs contributed to the cell scores.",
+    "computation": "CPU computation over peak counts, motif matches and background draws. Budget memory for retained background indices and motif by cell scores.",
+    "reproducibility": "Record ordered peak IDs, genome, motif registry, background settings, seed and chromVAR version.",
+    "compatibility": "Use chromvar_fit and chromvar_apply for a shared reference across queries.",
+    "limitations": "Inspect background diagnostics and motif coverage. GC matching cannot correct every technical effect.",
+    "references": "Schep et al., chromVAR, Nature Methods (2017). See chromVAR computeDeviations and getBackgroundPeaks.",
+    "capabilities": {
+      "method": "chromvar",
+      "stage": "single_run"
+    }
+  },
+  "scwbatac::chromvar_fit": {
+    "purpose": "Retain ordered peaks, motif matches, GC, healthy expectation and background indices in an authenticated model.",
+    "assumptions": "Use genome-compatible peak coordinates and motif definitions.",
+    "algorithm": "Match motifs and construct bias-matched background peaks.",
+    "definition": "The model fixes peak order, motif matches, GC bias, expected peak frequencies and background draws.",
+    "outputs": "model — Reference peak order, motif matches, GC content, expectation and background indices for chromvar_apply. fit_summary — Motif-level fit diagnostics for auditing the reference used in subsequent scoring.",
+    "computation": "CPU computation over peak counts, motif matches and background draws. Budget memory for retained background indices and motif by cell scores.",
+    "reproducibility": "Record ordered peak IDs, genome, motif registry, background settings, seed and chromVAR version.",
+    "compatibility": "Compare queries only under the same retained reference and motif universe.",
+    "limitations": "Inspect background diagnostics and motif coverage. GC matching cannot correct every technical effect.",
+    "references": "Schep et al., chromVAR, Nature Methods (2017). See chromVAR computeDeviations and getBackgroundPeaks.",
+    "capabilities": {
+      "method": "chromvar",
+      "stage": "fit"
+    }
+  },
+  "scwbatac::chromvar_apply": {
+    "purpose": "Score query counts against the retained healthy expectation and background without refitting; reject unsupported healthy-zero query-positive peaks.",
+    "assumptions": "Query counts must align with the fitted peak axis and retained model.",
+    "algorithm": "Reuse frozen motif indices, reference expectations and background peaks for query cells.",
+    "definition": "Compare observed motif accessibility to expected accessibility. Subtract the mean background deviation for the corrected deviation and divide by background standard deviation for the Z score.",
+    "outputs": "deviation_z — Standardized chromVAR deviations by cell and motif. Positive scores indicate accessibility above the matched background. deviation_raw — Motif deviations before standardization by background variability, keyed by cell and motif. motif_summary — Motif-level diagnostics for checking which motifs contributed to the cell scores.",
+    "computation": "CPU computation over peak counts, motif matches and background draws. Budget memory for retained background indices and motif by cell scores.",
+    "reproducibility": "Record ordered peak IDs, genome, motif registry, background settings, seed and chromVAR version.",
+    "compatibility": "Compare queries only under the same retained reference and motif universe.",
+    "limitations": "Reference peaks with zero expectation can invalidate query scoring. Motif accessibility alone cannot identify the active family member.",
+    "references": "Schep et al., chromVAR, Nature Methods (2017). See chromVAR computeDeviations and getBackgroundPeaks.",
+    "capabilities": {
+      "method": "chromvar",
+      "stage": "apply"
+    }
+  }
+}
