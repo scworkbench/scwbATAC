@@ -1,4 +1,5 @@
 operation	file	arguments
+scwbatac::matrix_tfidf	tfidf.R	-
 scwbatac::hvp_select	accessibility.R	-
 scwbatac::chromvar	accessibility.R	-
 scwbatac::chromvar_fit	accessibility.R	-

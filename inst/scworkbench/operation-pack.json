@@ -3,11 +3,167 @@
   "namespace": "scwbatac",
   "package": {
     "name": "scwbATAC",
-    "version": "0.1.4"
+    "version": "0.1.5"
   },
   "backend": "R",
   "entry_point": "scwbATAC::register_operation_pack",
   "operations": [
+    {
+      "name": "matrix_tfidf",
+      "qualified_name": "scwbatac::matrix_tfidf",
+      "title": "TF-IDF normalization of accessibility counts",
+      "description": "Compute Signac method 1 TF-IDF from unbinarized counts across all supplied peaks and cells before downstream subsetting.",
+      "runner": ".atac_matrix_tfidf",
+      "dependencies": [
+        {
+          "disposition": "required",
+          "import_probe": "wb_prim_obs_table",
+          "kind": "r_package",
+          "name": "scworkbench",
+          "requirement_id": "scworkbench_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=0.1.0,<1.0.0"
+          }
+        },
+        {
+          "disposition": "required",
+          "import_probe": "colSums",
+          "kind": "r_package",
+          "name": "Matrix",
+          "requirement_id": "matrix_runtime",
+          "version": {
+            "scheme": "r_package_version_constraint_v1",
+            "specifier": ">=1.3.0"
+          }
+        }
+      ],
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size": {
+            "default": 256,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "output_matrix_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overwrite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "scale_factor": {
+            "default": 10000.0,
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "parameter_bindings": [
+        {
+          "affix": "_tfidf_",
+          "input": "matrix",
+          "numeric_parameter": "scale_factor",
+          "parameter": "output_matrix_id",
+          "policy": "input_id_with_numeric_suffix_v1"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "participation": "selected",
+          "read_mode": "indexed_multipass",
+          "block_size_parameter": "chunk_size",
+          "reader_name": "matrix_chunks",
+          "value_policy": "nonnegative_integer_v1"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "matrix",
+          "kind": "matrix",
+          "axis_source": "matrix",
+          "matrix_id_parameter": "output_matrix_id",
+          "overwrite_parameter": "overwrite",
+          "layer": {
+            "parameter": "scale_factor",
+            "prefix": "tfidf_"
+          }
+        },
+        {
+          "name": "summary",
+          "kind": "obs_table",
+          "table_type": "matrix_tfidf_summary",
+          "entity_kind": "matrix"
+        }
+      ],
+      "promotion_closure": {
+        "matrix": [
+          "matrix",
+          "summary"
+        ],
+        "summary": [
+          "matrix",
+          "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "atac",
+          "matrix",
+          "tfidf",
+          "normalize",
+          "accessibility",
+          "signac"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Raw peak counts. Keep both axes complete for full-cohort TF-IDF. Subset after normalization."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          },
+          {
+            "name": "output_matrix_id",
+            "type": "string",
+            "help": "Identifier for the new matrix in the bundle. Choose an unused name."
+          },
+          {
+            "name": "overwrite",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "scale_factor",
+            "type": "dbl",
+            "help": "Positive multiplier applied to TF times IDF before log1p. Signac method 1 defaults to 10000."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "matrix",
+            "description": "TF-IDF matrix on the input axes for downstream analysis including changepoint detection."
+          },
+          {
+            "name": "summary",
+            "description": "Normalization settings, dimensions and counts of zero rows and columns."
+          }
+        ]
+      }
+    },
     {
       "name": "hvp_select",
       "qualified_name": "scwbatac::hvp_select",

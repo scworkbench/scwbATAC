@@ -1,4 +1,20 @@
 {
+  "scwbatac::matrix_tfidf": {
+    "purpose": "Normalize a raw accessibility matrix with Signac TF-IDF method 1.",
+    "assumptions": "Use nonnegative integer peak counts on the counts layer. For full-cohort normalization supply all peaks and cells.",
+    "algorithm": "Accumulate peak totals across cell blocks, then normalize each sparse block with cell totals and global peak totals.",
+    "definition": "For count x, cell total L, peak total P and N input cells, return log1p(scale_factor * (x / L) * (N / P)). Empty rows and columns remain zero.",
+    "outputs": "matrix — TF-IDF values in input order. summary — Scale factor, axis sizes and counts of empty cells and peaks.",
+    "computation": "Two passes over cell blocks. Adjust chunk_size for working memory.",
+    "reproducibility": "Keep the original counts, both normalization axes and the scale factor fixed.",
+    "compatibility": "Use the retained matrix as the matrix input of scwbtrajectory::trajectory_single_changepoint_regions. Select features and cells at that step.",
+    "limitations": "Subsetting before normalization changes denominators. Only method 1 is supported.",
+    "references": "Signac RunTFIDF.default, method 1 with idf = NULL.",
+    "capabilities": {
+      "transformation": "tfidf",
+      "scale": "log1p"
+    }
+  },
   "scwbatac::hvp_select": {
     "purpose": "Select highly variable peaks by raw or log-depth-adjusted binary accessibility variance with detection-percentage filtering.",
     "assumptions": "Each selected feature must be a peak. Detection limits are percentages from zero to 100.",

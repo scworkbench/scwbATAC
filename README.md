@@ -1,10 +1,12 @@
 # scwbATAC
 
-`scwbATAC` owns chromVAR and highly variable peak selection for scworkbench. Install the
+`scwbATAC` provides TF-IDF, chromVAR and highly variable peak selection for scworkbench. Install the
 pack and its Bioconductor dependencies, then explicitly load the installed pack
 with `scworkbench::wb_operation_pack_load("scwbATAC")` before execution. The engine
 retains the matrix, genome-provider, motif-library and optional cached-match
 registries; the pack receives only bounded authenticated readers and writers.
+
+## chromVAR
 
 The method emits `deviation_z` and `deviation_raw` as complete cell-major
 `cell_vector_family` artifacts and `motif_summary` as the third terminal in
@@ -140,7 +142,40 @@ count block and selected nonzero count. The 2^25-row family bound and complete
 primitive publication costs described above still apply. Bounded fixture
 qualification is not a full-cohort memory or speed guarantee.
 
+## Accessibility TF-IDF (0.1.5)
+
+Use `scwbatac::matrix_tfidf` on raw counts. It implements Signac
+`RunTFIDF(method = 1, idf = NULL)` with a default scale factor of 10,000.
+For count x, cell total L, peak total P and N input cells the value is
+`log1p((x / L) * (N / P) * scale_factor)`. Counts retain their multiplicity.
+Empty rows and columns remain zero and are counted in the summary.
+Two passes over cell blocks compute peak totals and then emit sparse output
+blocks. The default block size is 256 cells.
+
+For full-cohort TF-IDF, pass a reference to the complete count matrix.
+Apply feature and cell restrictions downstream because prefiltering changes
+the denominators. With scwbATAC and scwbTrajectory loaded in scwbClient,
+use the retained key like this.
+
+```r
+fit <- wb$ops$scwbatac$matrix_tfidf(matrix = counts_ref, scale_factor = 10000)
+saved <- wb$keep(weighted = fit$matrix, summary = fit$summary)
+result <- wb$ops$scwbtrajectory$trajectory_single_changepoint_regions(
+  matrix = wb$get(saved$weighted$key), pseudotime = time_ref,
+  features = selected_peak_ids, cell_ids = ordered_cell_ids)
+```
+
+The [cross-pack integration test](tests/test_tfidf_trajectory.R) demonstrates
+this handoff after reopening the bundle with a synthetic trajectory.
+Run it in a full-stack environment with
+`SCWBATAC_RUN_TRAJECTORY=1 Rscript tests/test_tfidf_trajectory.R`.
+The [numeric contract](tests/test_tfidf_contract.R) uses Signac as a test
+reference. Run it with
+`SCWBATAC_RUN_TFIDF=1 Rscript tests/test_tfidf_contract.R`.
+
 ## Executable operation examples
+
+* [tfidf.R](inst/examples/tfidf.R) — Normalize a sparse count matrix and read a subset.
 
 * [accessibility.R](inst/examples/accessibility.R) — Select variable peaks, score motif deviations, fit a chromVAR reference and reapply it. Uses chromVAR mini_counts, JASPAR2020 and BSgenome.Hsapiens.UCSC.hg19.
 

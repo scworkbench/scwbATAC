@@ -1,3 +1,8 @@
+# scwbATAC 0.1.5
+
+- Add `scwbatac::matrix_tfidf` for Signac method 1 on raw counts. The
+  matrix and normalization diagnostics are retained together.
+
 # scwbATAC 0.1.3
 
 - Add managed `chromvar_fit` healthy-reference models and `chromvar_apply`
