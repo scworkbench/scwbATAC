@@ -194,3 +194,10 @@ The [operation index](inst/scworkbench/examples.tsv) links every operation
 to its installed example. With this pack active, use
 `wb$guide("scwbatac::hvp_select")` in scwbClient to see the call template,
 argument guidance and installed script path.
+
+## Matrix measurements
+
+All five operations take peak counts. Declare `layer = "counts"` and
+`feature_type = "peak"` on import. Integer-value checks and method-specific
+alignment checks still apply. The TF-IDF output carries the measurement
+`tfidf` and cannot serve as raw peak counts.

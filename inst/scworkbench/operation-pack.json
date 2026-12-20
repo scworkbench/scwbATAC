@@ -78,6 +78,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts", "feature_types": ["peak"]},
           "participation": "selected",
           "read_mode": "indexed_multipass",
           "block_size_parameter": "chunk_size",
@@ -89,6 +90,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "measurement": "tfidf",
           "axis_source": "matrix",
           "matrix_id_parameter": "output_matrix_id",
           "overwrite_parameter": "overwrite",
@@ -232,6 +234,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts", "feature_types": ["peak"]},
           "participation": "selected",
           "read_mode": "ordered_cells",
           "block_size_parameter": "chunk_size",
@@ -587,6 +590,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts", "feature_types": ["peak"]},
           "required": true,
           "participation": "selected",
           "block_size_parameter": "chunk_size",
@@ -1019,6 +1023,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts", "feature_types": ["peak"]},
           "required": true,
           "participation": "selected",
           "block_size_parameter": "chunk_size",
@@ -1346,6 +1351,7 @@
         {
           "name": "counts",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts", "feature_types": ["peak"]},
           "required": true,
           "participation": "selected",
           "block_size_parameter": "chunk_size",
