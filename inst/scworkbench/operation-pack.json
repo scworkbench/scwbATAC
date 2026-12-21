@@ -161,7 +161,54 @@
           },
           {
             "name": "summary",
-            "description": "Normalization settings, dimensions and counts of zero rows and columns."
+            "description": "Normalization settings, dimensions and counts of zero rows and columns.",
+            "columns": [
+              {
+                "name": "source_matrix_id",
+                "type": "character",
+                "description": "Identifier of the original matrix."
+              },
+              {
+                "name": "output_matrix_id",
+                "type": "character",
+                "description": "Identifier assigned to the transformed matrix."
+              },
+              {
+                "name": "transform",
+                "type": "character",
+                "description": "TF-IDF transform identifier."
+              },
+              {
+                "name": "method",
+                "type": "integer",
+                "description": "Signac method number, always 1."
+              },
+              {
+                "name": "scale_factor",
+                "type": "numeric",
+                "description": "Multiplier applied to TF-IDF before log1p."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_features",
+                "type": "integer",
+                "description": "Number of input peaks."
+              },
+              {
+                "name": "n_zero_library_cells",
+                "type": "integer",
+                "description": "Cells with zero total counts."
+              },
+              {
+                "name": "n_zero_features",
+                "type": "integer",
+                "description": "Peaks with zero total counts across input cells."
+              }
+            ]
           }
         ]
       }
@@ -321,11 +368,170 @@
         "outputs": [
           {
             "name": "selected_features",
-            "description": "Peak-level variability and selection results after filtering by detection frequency."
+            "description": "Peak-level variability and selection results after filtering by detection frequency.",
+            "columns": [
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Feature ID from the input matrix."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "One-based rank, passing peaks first and higher scores first."
+              },
+              {
+                "name": "mean_accessibility",
+                "type": "double",
+                "description": "Fraction of cells detecting the peak."
+              },
+              {
+                "name": "detected_cells",
+                "type": "integer",
+                "description": "Number of cells detecting the peak."
+              },
+              {
+                "name": "detection_pct",
+                "type": "double",
+                "description": "Percentage of cells detecting the peak, on a 0 to 100 scale."
+              },
+              {
+                "name": "raw_variance",
+                "type": "double",
+                "description": "Sample variance of binary accessibility."
+              },
+              {
+                "name": "residual_variance",
+                "type": "double",
+                "description": "Residual variance after depth regression, or raw variance without a fit."
+              },
+              {
+                "name": "depth_slope",
+                "type": "double",
+                "description": "Change in binary accessibility per unit of log1p cell depth, zero without a fit."
+              },
+              {
+                "name": "depth_r_squared",
+                "type": "double",
+                "description": "Fraction of accessibility variation explained by log depth, zero without a fit."
+              },
+              {
+                "name": "score",
+                "type": "double",
+                "description": "Variance used to rank the peak under the chosen method."
+              },
+              {
+                "name": "passes_detection_filter",
+                "type": "logical",
+                "description": "Whether the finite score and inclusive detection limits qualify this peak."
+              },
+              {
+                "name": "selected",
+                "type": "logical",
+                "description": "Whether the passing peak falls within the requested selection limit."
+              },
+              {
+                "name": "method",
+                "type": "character",
+                "description": "Peak ranking by raw binary variance or log-depth residual variance."
+              },
+              {
+                "name": "depth_adjustment_status",
+                "type": "character",
+                "description": "Whether depth regression ran, depth was constant or adjustment was disabled."
+              },
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              }
+            ]
           },
           {
             "name": "fit_summary",
-            "description": "Peak selection settings and counts for checking depth adjustment and filtering."
+            "description": "Peak selection settings and counts for checking depth adjustment and filtering.",
+            "columns": [
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "method",
+                "type": "character",
+                "description": "Peak ranking by raw binary variance or log-depth residual variance."
+              },
+              {
+                "name": "depth_adjustment",
+                "type": "logical",
+                "description": "Whether the caller requested depth regression."
+              },
+              {
+                "name": "depth_metric",
+                "type": "character",
+                "description": "Detected peaks per cell used to measure depth."
+              },
+              {
+                "name": "depth_transform",
+                "type": "character",
+                "description": "Natural log1p transformation of depth."
+              },
+              {
+                "name": "depth_adjustment_status",
+                "type": "character",
+                "description": "Whether depth regression ran, depth was constant or adjustment was disabled."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_input_peaks",
+                "type": "integer",
+                "description": "Peaks evaluated before filtering."
+              },
+              {
+                "name": "n_passing_detection_filter",
+                "type": "integer",
+                "description": "Peaks with finite scores within the detection limits."
+              },
+              {
+                "name": "n_selected_peaks",
+                "type": "integer",
+                "description": "Passing peaks retained after applying the selection limit."
+              },
+              {
+                "name": "min_detection_pct",
+                "type": "double",
+                "description": "Inclusive lower detection percentage."
+              },
+              {
+                "name": "max_detection_pct",
+                "type": "double",
+                "description": "Inclusive upper detection percentage."
+              },
+              {
+                "name": "min_cell_depth",
+                "type": "double",
+                "description": "Minimum number of peaks detected per cell."
+              },
+              {
+                "name": "median_cell_depth",
+                "type": "double",
+                "description": "Median number of peaks detected per cell."
+              },
+              {
+                "name": "max_cell_depth",
+                "type": "double",
+                "description": "Maximum number of peaks detected per cell."
+              },
+              {
+                "name": "chunk_size",
+                "type": "integer",
+                "description": "Maximum number of cells per matrix read."
+              }
+            ]
           }
         ]
       }
@@ -751,7 +957,94 @@
           },
           {
             "name": "motif_summary",
-            "description": "Motif-level diagnostics for checking which motifs contributed to the cell scores."
+            "description": "Motif-level diagnostics for checking which motifs contributed to the cell scores.",
+            "columns": [
+              {
+                "name": "motif_key",
+                "type": "character",
+                "description": "Motif identifier used on the deviation matrix axis."
+              },
+              {
+                "name": "motif_id",
+                "type": "character",
+                "description": "Original ID from the motif library."
+              },
+              {
+                "name": "motif_name",
+                "type": "character",
+                "description": "Display name from the motif library."
+              },
+              {
+                "name": "motif_library",
+                "type": "character",
+                "description": "Registered library supplying the motif."
+              },
+              {
+                "name": "collection",
+                "type": "character",
+                "description": "Collection within the registered motif resource."
+              },
+              {
+                "name": "source_id",
+                "type": "character",
+                "description": "Identifier of the motif source."
+              },
+              {
+                "name": "source_version",
+                "type": "character",
+                "description": "Version of the motif source."
+              },
+              {
+                "name": "genome_pkg",
+                "type": "character",
+                "description": "Genome provider package used for matching."
+              },
+              {
+                "name": "genome_build",
+                "type": "character",
+                "description": "Genome assembly used for peak coordinates."
+              },
+              {
+                "name": "organism",
+                "type": "character",
+                "description": "Organism associated with the genomic input."
+              },
+              {
+                "name": "matched_peaks",
+                "type": "integer",
+                "description": "Number of fitted peaks matching this motif."
+              },
+              {
+                "name": "fraction_matches",
+                "type": "double",
+                "description": "Fraction of fitted peaks matching this motif reported by chromVAR."
+              },
+              {
+                "name": "fraction_background_overlap",
+                "type": "double",
+                "description": "Overlap fraction between motif matches and background peaks reported by chromVAR."
+              },
+              {
+                "name": "variability",
+                "type": "double",
+                "description": "Variation of motif deviation z-scores across cells reported by chromVAR."
+              },
+              {
+                "name": "variability_p_value",
+                "type": "double",
+                "description": "Unadjusted chromVAR test probability for motif variability."
+              },
+              {
+                "name": "variability_p_value_adj",
+                "type": "double",
+                "description": "Variability p-value adjusted across motifs by chromVAR."
+              },
+              {
+                "name": "mean_abs_z",
+                "type": "double",
+                "description": "Mean absolute deviation z-score across cells, omitting missing values."
+              }
+            ]
           }
         ]
       }
@@ -1177,7 +1470,39 @@
           },
           {
             "name": "fit_summary",
-            "description": "Motif-level fit diagnostics for auditing the reference used in subsequent scoring."
+            "description": "Motif-level fit diagnostics for auditing the reference used in subsequent scoring.",
+            "columns": [
+              {
+                "name": "motif_key",
+                "type": "character",
+                "description": "Motif identifier used on the deviation matrix axis."
+              },
+              {
+                "name": "motif_id",
+                "type": "character",
+                "description": "Original ID from the motif library."
+              },
+              {
+                "name": "motif_name",
+                "type": "character",
+                "description": "Display name from the motif library."
+              },
+              {
+                "name": "matched_peaks",
+                "type": "integer",
+                "description": "Number of fitted peaks matching this motif."
+              },
+              {
+                "name": "healthy_expectation_mass",
+                "type": "double",
+                "description": "Sum of reference expectation weights over matching peaks."
+              },
+              {
+                "name": "reference_cells",
+                "type": "integer",
+                "description": "Cells used to fit the frozen reference."
+              }
+            ]
           }
         ]
       }
@@ -1460,7 +1785,109 @@
           },
           {
             "name": "motif_summary",
-            "description": "Motif-level diagnostics for checking which motifs contributed to the cell scores."
+            "description": "Motif-level diagnostics for checking which motifs contributed to the cell scores.",
+            "columns": [
+              {
+                "name": "motif_key",
+                "type": "character",
+                "description": "Motif identifier used on the deviation matrix axis."
+              },
+              {
+                "name": "motif_id",
+                "type": "character",
+                "description": "Original ID from the motif library."
+              },
+              {
+                "name": "motif_name",
+                "type": "character",
+                "description": "Display name from the motif library."
+              },
+              {
+                "name": "motif_library",
+                "type": "character",
+                "description": "Registered library supplying the motif."
+              },
+              {
+                "name": "collection",
+                "type": "character",
+                "description": "Collection within the registered motif resource."
+              },
+              {
+                "name": "source_id",
+                "type": "character",
+                "description": "Identifier of the motif source."
+              },
+              {
+                "name": "source_version",
+                "type": "character",
+                "description": "Version of the motif source."
+              },
+              {
+                "name": "genome_pkg",
+                "type": "character",
+                "description": "Genome provider package used for matching."
+              },
+              {
+                "name": "genome_build",
+                "type": "character",
+                "description": "Genome assembly used for peak coordinates."
+              },
+              {
+                "name": "organism",
+                "type": "character",
+                "description": "Organism associated with the genomic input."
+              },
+              {
+                "name": "matched_peaks",
+                "type": "integer",
+                "description": "Number of fitted peaks matching this motif."
+              },
+              {
+                "name": "fraction_matches",
+                "type": "double",
+                "description": "Fraction of fitted peaks matching this motif reported by chromVAR."
+              },
+              {
+                "name": "fraction_background_overlap",
+                "type": "double",
+                "description": "Overlap fraction between motif matches and background peaks reported by chromVAR."
+              },
+              {
+                "name": "variability",
+                "type": "double",
+                "description": "Variation of motif deviation z-scores across cells reported by chromVAR."
+              },
+              {
+                "name": "variability_p_value",
+                "type": "double",
+                "description": "Unadjusted chromVAR test probability for motif variability."
+              },
+              {
+                "name": "variability_p_value_adj",
+                "type": "double",
+                "description": "Variability p-value adjusted across motifs by chromVAR."
+              },
+              {
+                "name": "mean_abs_z",
+                "type": "double",
+                "description": "Mean absolute deviation z-score across cells, omitting missing values."
+              },
+              {
+                "name": "n_finite_scores",
+                "type": "integer",
+                "description": "Query cells with finite motif deviation z-scores."
+              },
+              {
+                "name": "undefined_statistics",
+                "type": "character",
+                "description": "Comma-separated names of nonfinite summary values stored as NA."
+              },
+              {
+                "name": "summary_status",
+                "type": "character",
+                "description": "Whether statistics are complete, lack finite scores, have insufficient cells or are otherwise undefined."
+              }
+            ]
           }
         ]
       }
