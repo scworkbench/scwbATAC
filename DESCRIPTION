@@ -1,7 +1,7 @@
 Package: scwbATAC
 Type: Package
 Title: Authenticated ATAC Operation Pack for scworkbench
-Version: 0.1.5
+Version: 0.1.6
 Depends: R (>= 3.5.0)
 Authors@R: person("scworkbench", "Contributors", email = "team@example.invalid", role = c("aut", "cre"))
 Description: TF-IDF normalization, highly variable ATAC peak selection, genome-backed chromVAR deviations and reusable healthy-reference fit/apply operations using authenticated inputs and outputs.

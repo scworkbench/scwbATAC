@@ -201,3 +201,7 @@ All five operations take peak counts. Declare `layer = "counts"` and
 `feature_type = "peak"` on import. Integer-value checks and method-specific
 alignment checks still apply. The TF-IDF output carries the measurement
 `tfidf` and cannot serve as raw peak counts.
+
+## Progress during execution
+
+The two passes of `matrix_tfidf` report cells counted for IDF and cells written after normalization. Each pass counts the selected cells independently.
