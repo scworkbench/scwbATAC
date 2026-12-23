@@ -73,6 +73,14 @@ test_hvp_select_depth_and_detection_contract <- function() {
     summary$n_passing_detection_filter == 4L,
     summary$n_selected_peaks == 3L)
 
+  promoted <- scworkbench::wb_session_promote_current(fixture$bundle,
+    adjusted$session, outputs = c("selected_features", "fit_summary"),
+    created_by = "hvp-select-contract")
+  stopifnot(all(promoted$promoted$status == "ok"),
+    setequal(promoted$promoted$output,
+      c("selected_features", "fit_summary")))
+  scworkbench::wb_session_discard(adjusted$session)
+
   raw <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
     fixture$bundle, "scwbatac::hvp_select", inputs = list(
       matrix = "ATAC_counts", n_features = 6L,
@@ -84,6 +92,7 @@ test_hvp_select_depth_and_detection_contract <- function() {
     isTRUE(all.equal(raw_table$score, raw_table$raw_variance,
       tolerance = 1e-12)), sum(raw_table$selected) == 6L)
 
+  scworkbench::wb_session_discard(raw$session)
   rejected <- try(scworkbench::wb_session_run_op(
     scworkbench::wb_session_new(), fixture$bundle,
     "scwbatac::hvp_select", inputs = list(
@@ -93,12 +102,6 @@ test_hvp_select_depth_and_detection_contract <- function() {
   stopifnot(inherits(rejected, "try-error"),
     grepl("min_detection_pct", as.character(rejected), fixed = TRUE))
 
-  promoted <- scworkbench::wb_session_promote_current(fixture$bundle,
-    adjusted$session, outputs = c("selected_features", "fit_summary"),
-    created_by = "hvp-select-contract")
-  stopifnot(all(promoted$promoted$status == "ok"),
-    setequal(promoted$promoted$output,
-      c("selected_features", "fit_summary")))
   TRUE
 }
 

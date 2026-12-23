@@ -99,10 +99,16 @@ test_chromvar_stale_source_contract <- function() {
     package = "scwbATAC")
   scworkbench::wb_operation_pack_activate(manifest)
   mutations <- list(
-    matrix = function(fixture) scworkbench::wb_matrix_set_genome(
-      fixture$bundle, "ATAC_counts", organism = "human",
-      genome_build = "hg19",
-      genome_provider = "BSgenome.Hsapiens.UCSC.hg38"),
+    matrix = function(fixture) {
+      conflict <- tryCatch(scworkbench::wb_matrix_set_genome(
+        fixture$bundle, "ATAC_counts", organism = "human", genome_build = "hg19",
+        genome_provider = "BSgenome.Hsapiens.UCSC.hg38"), error = identity)
+      stopifnot(inherits(conflict, "scwb_session_reserved"))
+      # Only inject this fault in the disposable fixture, as for peaks and motifs.
+      stopifnot(DBI::dbExecute(fixture$bundle$con,
+        "UPDATE matrices SET genome_provider='changed-after-stage'
+         WHERE matrix_id='ATAC_counts'") == 1L)
+    },
     peak = function(fixture) DBI::dbExecute(fixture$bundle$con,
       "UPDATE features SET chr='chr9' WHERE matrix_id='ATAC_counts'
         AND feature_id=?;", params = list(fixture$features[[1L]])),
@@ -146,14 +152,17 @@ test_chromvar_stale_source_contract <- function() {
     extra = list(motif_match_set = "cached_jaspar"))
   motif <- scworkbench::wb_motifs(fixture$bundle,
     motif_library = "jaspar2020_core_human")$motif_key[[1L]]
-  scworkbench::wb_motif_match_replace(fixture$bundle,
+  conflict <- tryCatch(scworkbench::wb_motif_match_replace(fixture$bundle,
     motif_match_set = "cached_jaspar", matrix_id = "ATAC_counts",
     motif_library = "jaspar2020_core_human",
     matches = data.frame(motif_key = motif,
       feature_id = fixture$features[[1L]]),
     organism = "human", genome_build = "hg19",
     genome_provider = "BSgenome.Hsapiens.UCSC.hg19",
-    match_params = list(p_cutoff = 5e-5, w = 7L))
+    match_params = list(p_cutoff = 5e-5, w = 7L)), error = identity)
+  stopifnot(inherits(conflict, "scwb_session_reserved"))
+  stopifnot(DBI::dbExecute(fixture$bundle$con,
+    "DELETE FROM motif_match_membership WHERE motif_match_set='cached_jaspar'") > 0L)
   before <- c(artifacts = nrow(scworkbench::wb_art_list(fixture$bundle)),
     commits = nrow(DBI::dbGetQuery(fixture$bundle$con,
       "SELECT * FROM prov_commits;")))
