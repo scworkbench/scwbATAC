@@ -1,8 +1,21 @@
 # scwbATAC
 
+## Start with scwbClient
+
+Open an existing bundle and inspect a method. The example uses its own synthetic data.
+
+```r
+wb <- scwbClient::scwb_open(path, packs = "scwbATAC")
+wb$guide("chromvar_fit")
+wb$example("chromvar_fit")
+wb$close()
+```
+
+## Pack reference
+
 `scwbATAC` provides TF-IDF, chromVAR and highly variable peak selection for scworkbench. Install the
 pack and its Bioconductor dependencies, then explicitly load the installed pack
-with `scworkbench::wb_operation_pack_load("scwbATAC")` before execution. The engine
+with `wb$activate("scwbATAC")` before execution. The engine
 retains the matrix, genome-provider, motif-library and optional cached-match
 registries; the pack receives only bounded authenticated readers and writers.
 
@@ -74,18 +87,12 @@ Fit once on the healthy cells, then apply the managed reference to a different
 matrix in the same authenticated bundle:
 
 ```r
-wb_operation_pack_load("scwbATAC")
-fit <- wb_session_run_op(wb_session_new(), bundle, "scwbatac::chromvar_fit",
-  inputs = list(matrix = "healthy_counts", motif_library = "vertebrate_core",
-    model_id_out = "healthy_chromvar", seed = 123L))
-query <- wb_session_run_op(fit$session, bundle, "scwbatac::chromvar_apply",
-  inputs = list(model = wb_ref_run(fit$run$run_id, "model"),
-    counts = "query_counts", chunk_size = 256L))
-kept <- wb_session_promote_current(bundle, query$session, outputs = list(
-  wb_ref_run(fit$run$run_id, "model"),
-  wb_ref_run(query$run$run_id, "deviation_z"),
-  wb_ref_run(query$run$run_id, "deviation_raw"),
-  wb_ref_run(query$run$run_id, "motif_summary")))
+wb <- scwbClient::scwb_open(path, packs = "scwbATAC")
+fit <- wb$ops$chromvar_fit(matrix = "healthy_counts", motif_library = "vertebrate_core",
+                            model_id_out = "healthy_chromvar", seed = 123L)
+query <- wb$ops$chromvar_apply(model = fit$model, counts = "query_counts", chunk_size = 256L)
+kept <- wb$keep(model = fit$model, query)
+wb$close()
 ```
 
 Fit emits a contained `model_ref` and `fit_summary` in one managed closure,
@@ -128,8 +135,7 @@ also compares eligible queries against public `computeDeviations` with the
 frozen expectations/backgrounds and checks independent arithmetic. No backend
 algorithm is copied into production code.
 
-A promoted model can be reused with `wb_ref_artifact(model_artifact_id,
-"model")` after recipient finalization, relocation and reopen. Keep its
+A promoted model can be reused with `wb$get(model_key)` after recipient finalization, relocation and reopen. Keep its
 managed source matrix and producer closure: this is an authenticated bundle
 model, not a standalone portable RDS. Use public model readers for inspection.
 
@@ -201,3 +207,7 @@ All five operations take peak counts. Declare `layer = "counts"` and
 `feature_type = "peak"` on import. Integer-value checks and method-specific
 alignment checks still apply. The TF-IDF output carries the measurement
 `tfidf` and cannot serve as raw peak counts.
+
+## Progress during execution
+
+The two passes of `matrix_tfidf` report cells counted for IDF and cells written after normalization. Each pass counts the selected cells independently.

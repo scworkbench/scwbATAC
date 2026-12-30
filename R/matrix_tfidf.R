@@ -13,12 +13,22 @@
 
   # The inverse document frequencies must not depend on the block boundaries.
   totals <- numeric(length(features))
-  for (ids in blocks) totals <- totals + Matrix::rowSums(read(ids))
+  progress <- function(label, n) signalCondition(structure(
+    list(message = label, call = NULL, phase = label, source = "tfidf",
+         completed = as.character(n), total = as.character(length(cells)), unit = "cells"),
+    class = c("scwb_progress_units", "condition")))
+  done <- 0L
+  for (ids in blocks) {
+    totals <- totals + Matrix::rowSums(read(ids))
+    done <- done + length(ids)
+    progress("TF-IDF counted", done)
+  }
   idf <- numeric(length(features))
   active <- totals > 0
   idf[active] <- length(cells) / totals[active]
   handle <- writers$open_matrix("matrix")
   empty <- 0L
+  done <- 0L
   for (ids in blocks) {
     x <- read(ids)
     depth <- Matrix::colSums(x)
@@ -28,6 +38,8 @@
       (x %*% Matrix::Diagonal(x = 1 / depth))
     normalized@x <- log1p(normalized@x * scale)
     handle$write_block(normalized, features, ids)
+    done <- done + length(ids)
+    progress("TF-IDF written", done)
   }
   meta <- list(source_matrix_id = context$input_ids$matrix,
     output_matrix_id = params$output_matrix_id, transform = "tfidf",

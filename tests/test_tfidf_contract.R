@@ -13,9 +13,19 @@ test_tfidf_contract <- function() {
   scworkbench::wb_attach_matrix(b, "peaks", x, feature_type = "peak")
   for (size in c(2L, 5L)) {
     target <- paste0("weighted", size)
-    run <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(), b,
-      "scwbatac::matrix_tfidf", inputs = list(matrix = "peaks",
-        output_matrix_id = target, chunk_size = size, min_cells = 1L))
+    events <- list()
+    run <- withCallingHandlers(
+      scworkbench::wb_session_run_op(scworkbench::wb_session_new(), b,
+        "scwbatac::matrix_tfidf", inputs = list(matrix = "peaks",
+          output_matrix_id = target, chunk_size = size, min_cells = 1L)),
+      scwb_progress_units = function(e) {
+        if (identical(e$source, "tfidf")) events[[length(events) + 1L]] <<- e
+      })
+    expected <- as.character(pmin(seq_len(ceiling(ncol(x) / size)) * size, ncol(x)))
+    stopifnot(identical(vapply(events, function(e) e$phase, ""),
+                        rep(c("TF-IDF counted", "TF-IDF written"), each = length(expected))),
+              identical(vapply(events, function(e) e$completed, ""), rep(expected, 2L)),
+              all(vapply(events, function(e) e$total, "") == as.character(ncol(x))))
     summary <- run$run$outputs$summary$table
     stopifnot(summary$n_zero_library_cells == 1, summary$n_zero_features == 1)
     p <- scworkbench::wb_session_promote_current(b, run$session, outputs = "matrix")

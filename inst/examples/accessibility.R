@@ -1,6 +1,5 @@
 # Use chromVAR's small hg19 dataset and three JASPAR motifs.
 library(scworkbench)
-wb_operation_pack_load("scwbATAC")
 accessibility_data <- function() {
   root <- tempfile("scwbatac-pack-")
   bundle <- scworkbench::wb_init_bundle(root)
@@ -28,20 +27,18 @@ accessibility_data <- function() {
 
 x <- accessibility_data()
 b <- x$bundle
-peaks <- wb_session_run_op(wb_session_new(), b, "scwbatac::hvp_select",
-  inputs = list(matrix = "ATAC_counts", depth_adjustment = TRUE, n_features = 50L))
-print(head(peaks$run$outputs$selected_features$table))
-invisible(wb_session_discard(peaks$session))
-z <- wb_session_run_op(wb_session_new(), b, "scwbatac::chromvar",
-  inputs = list(matrix = "ATAC_counts", motif_library = "jaspar2020_core_human"))
-stopifnot(length(z$run$outputs$deviation_z$key) > 0L)
-invisible(wb_session_discard(z$session))
-fit <- wb_session_run_op(wb_session_new(), b, "scwbatac::chromvar_fit",
-  inputs = list(matrix = "ATAC_counts", motif_library = "jaspar2020_core_human",
-                model_id_out = "reference", seed = 12L))
-# Re-score the same matrix to check feature alignment.
-applied <- wb_session_run_op(fit$session, b, "scwbatac::chromvar_apply",
-  inputs = list(model = wb_ref_run(fit$run$run_id, "model"), counts = "ATAC_counts"))
-stopifnot(length(applied$run$outputs$deviation_z$key) > 0L)
-invisible(wb_session_discard(applied$session))
+path <- x$root
 wb_close_bundle(b)
+
+wb <- scwbClient::scwb_open(path, packs = "scwbATAC")
+peaks <- wb$ops$hvp_select(matrix = "ATAC_counts", depth_adjustment = TRUE, n_features = 50L)
+print(head(peaks$selected_features$data()))
+z <- wb$ops$chromvar(matrix = "ATAC_counts", motif_library = "jaspar2020_core_human")
+stopifnot(length(z$deviation_z$keys()) > 0L)
+fit <- wb$ops$chromvar_fit(matrix = "ATAC_counts", motif_library = "jaspar2020_core_human",
+                model_id_out = "reference", seed = 12L)
+# Re-score the same matrix to check feature alignment.
+applied <- wb$ops$chromvar_apply(model = fit$model, counts = "ATAC_counts")
+stopifnot(length(applied$deviation_z$keys()) > 0L)
+saved <- wb$keep(applied)
+wb$close()
