@@ -3,7 +3,7 @@ Type: Package
 Title: Authenticated ATAC Operation Pack for scworkbench
 Version: 0.1.6
 Depends: R (>= 3.5.0)
-Authors@R: person("scworkbench", "Contributors", email = "team@example.invalid", role = c("aut", "cre"))
+Authors@R: person("Hendrik", "de Weerd", role = c("aut", "cre"), email = "dirkdeweerd.work@gmail.com")
 Description: TF-IDF normalization, highly variable ATAC peak selection, genome-backed chromVAR deviations and reusable healthy-reference fit/apply operations using authenticated inputs and outputs.
 License: MIT + file LICENSE
 Encoding: UTF-8
