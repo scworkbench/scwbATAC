@@ -1,0 +1,35 @@
+name: Package checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install source check dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends r-base-core r-cran-jsonlite
+      - name: Check R sources and declared operations
+        shell: Rscript --vanilla {0}
+        run: |
+          d <- read.dcf("DESCRIPTION")
+          pkg <- unname(d[1,"Package"])
+          stopifnot(pkg == basename(getwd()) || pkg == basename(Sys.getenv("GITHUB_REPOSITORY")))
+          files <- list.files("R", pattern="\\.[Rr]$", full.names=TRUE)
+          stopifnot(length(files)>0, file.exists("NAMESPACE"))
+          for (f in c("NAMESPACE",files)) parse(file=f)
+          m <- "inst/scworkbench/operation-pack.json"
+          if (!pkg %in% c("scwbSDK","scwbClient","scwbBioc")) {
+            x <- jsonlite::read_json(m)
+            ops <- vapply(x$operations, function(z) z$name, "")
+            q <- vapply(x$operations, function(z) z$qualified_name, "")
+            stopifnot(identical(x$package$name,pkg),identical(x$package$version,unname(d[1,"Version"])),
+                      length(ops)>0, !anyDuplicated(ops), all(nzchar(ops)),
+                      identical(q,paste0(x$namespace,"::",ops)))
+          }
+          cat("Verified",pkg,"and",length(files),"R sources\n")
+      - name: Build source archive
+        run: R CMD build --no-build-vignettes --no-manual --no-resave-data .

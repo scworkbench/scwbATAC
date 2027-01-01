@@ -1,5 +1,8 @@
 # scwbATAC
 
+[Start here with scwbClient](https://github.com/scworkbench/scwbClient/blob/candidate/release-01/START-HERE.md) · Open a synthetic investigation and compare two analyses.
+
+
 ## Start with scwbClient
 
 Open an existing bundle and inspect a method. The example uses its own synthetic data.
